@@ -1,9 +1,13 @@
 {
   "date": "2026-11-28",
-  "follows": [],
+  "follows": [
+    "did:plc:qteiueuqzgtrjby6tjstjod7",
+    "did:plc:mnu2qlllx73iltnpj5veat5x"
+  ],
   "likes": [
     "at://did:plc:spjdchwn5opevbg34g5io3s2/app.bsky.feed.post/3n3de32xcza2f",
-    "at://did:plc:iu3k3oc3nw2pjvntxzevryvs/app.bsky.feed.post/3n3ecpfurmk24"
+    "at://did:plc:iu3k3oc3nw2pjvntxzevryvs/app.bsky.feed.post/3n3ecpfurmk24",
+    "at://did:plc:wmxtr7j3g54yzrzmvhafzqnx/app.bsky.feed.post/3n3fge5szns24"
   ],
   "followedEver": [
     "did:plc:yvu2cdtvbjcuervvcvyuz6hl",
@@ -36,6 +40,8 @@
     "did:plc:eyxixwhdjlphwr45mm7q2q2c",
     "did:plc:o74n55sosburzid6tuxf3rla",
     "did:plc:npbe2nhfscyc5cqnp7udopab",
-    "did:plc:wxuady4n7jccbhjfqu52ffq4"
+    "did:plc:wxuady4n7jccbhjfqu52ffq4",
+    "did:plc:qteiueuqzgtrjby6tjstjod7",
+    "did:plc:mnu2qlllx73iltnpj5veat5x"
   ]
 }
