@@ -15,7 +15,7 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     env:
       SEED_FILE: ${{ github.event.inputs.seed || 'newsdesk/seeds/ci_fast_executive.json' }}
     steps:
@@ -98,7 +98,7 @@ jobs:
             --lipsync output/newsdesk/mouth.json
           BR=$?
           set -e
-          test -f output/newsdesk/scene-silent.mp4 || { echo "no video"; exit 1; }
+          test -f output/newsdesk/scene-silent.mp4 || { echo "no video exit=$BR"; ls -la output/newsdesk/; exit 1; }
 
       - name: Assemble MP4
         run: |

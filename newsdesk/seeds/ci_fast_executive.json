@@ -1,22 +1,22 @@
 {
   "project": {
-    "fps": 16,
-    "width": 1280,
-    "height": 720,
-    "duration_seconds": 8,
-    "title": "9jaBeacon Desk — HD broadcast"
+    "fps": 12,
+    "width": 960,
+    "height": 540,
+    "duration_seconds": 6,
+    "title": "9jaBeacon Desk — balanced quality"
   },
   "character": "newsdesk/characters/female_executive.json",
   "desk_glb": "assets/presenter/Newsdesk.glb",
   "environment": "newsdesk/environments/studio_broadcast_v2.json",
   "headline": "Skills over certificates — Minister Alausa",
-  "ticker": "9jaBeacon · NEWS · BUSINESS · FINANCE  ·  Skills over paper certificates",
+  "ticker": "9jaBeacon · NEWS · BUSINESS · FINANCE",
   "boards": [],
   "animation_plan": [
-    { "name": "Sit idle (chair)", "start": 0.0, "end": 8.0 }
+    { "name": "Sit idle (chair)", "start": 0.0, "end": 6.0 }
   ],
   "narration": {
-    "text": "Good evening from the 9jaBeacon desk. Education Minister Tunji Alausa says Nigeria needs competent workers, not just paper certificates. Skills, he argues, must come first if the country is to build a capable workforce for the years ahead.",
+    "text": "Good evening from the 9jaBeacon desk. Education Minister Tunji Alausa says Nigeria needs competent workers, not just paper certificates.",
     "voice": "en-NG-EzinneNeural"
   },
   "lipsync": true,
