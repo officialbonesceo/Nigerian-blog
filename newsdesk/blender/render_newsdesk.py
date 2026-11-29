@@ -598,7 +598,7 @@ try:
 except Exception:
     scene.render.engine = "BLENDER_EEVEE"
 if hasattr(scene, "eevee"):
-    scene.eevee.taa_render_samples = 24 if LAST <= 140 else 16
+    scene.eevee.taa_render_samples = 12
 scene.render.resolution_x = W
 scene.render.resolution_y = H
 out_abs = os.path.abspath(A.output)
