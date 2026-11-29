@@ -235,11 +235,22 @@ def import_glb(path):
             cx = (dmins.x + dmaxs.x) * 0.5
             cy = (dmins.y + dmaxs.y) * 0.5
             depth = (dmaxs.y - dmins.y)
+            desk_h = dmaxs.z - dmins.z
+            seat_z = dmins.z + desk_h * 0.38
             root.location.x = cx
-            root.location.y = cy - depth * 0.02
+            root.location.y = cy + depth * 0.06
             place_on_floor(root)
-            root.location.z -= 0.06
-            print("CHAR_SEAT chair", round(root.location.x, 3), round(root.location.y, 3), round(root.location.z, 3), flush=True)
+            bpy.context.view_layer.update()
+            cbb = world_bbox([root] + list(root.children_recursive))
+            if cbb:
+                cmins, cmaxs = cbb
+                char_h = cmaxs.z - cmins.z
+                hip_z = cmins.z + char_h * 0.48
+                root.location.z += (seat_z - hip_z)
+            else:
+                root.location.z = seat_z - 0.95
+            bpy.context.view_layer.update()
+            print("CHAR_SEAT", round(root.location.x, 3), round(root.location.y, 3), round(root.location.z, 3), "seat_z", round(seat_z, 3), flush=True)
     else:
         root.location.y = 0.0
 
@@ -551,33 +562,33 @@ camkey(int(LAST * 0.65), (0.05, -2.7, 1.55), (0.0, 0.05, 1.45), 40)
 camkey(LAST, (0.0, -2.4, 1.62), (0.0, 0.02, 1.50), 42)
 set_linear_interp(cam)
 
-bpy.ops.object.light_add(type="AREA", location=(-2.8, -2.8, 3.8))
+bpy.ops.object.light_add(type="AREA", location=(-2.2, -3.2, 3.4))
 L = bpy.context.object
-L.data.energy = 380
-L.data.size = 5.0
-L.data.color = (0.95, 1.0, 0.96)
-aim(L, (0, 0.1, 1.2))
+L.data.energy = 520
+L.data.size = 4.0
+L.data.color = (1.0, 0.97, 0.93)
+aim(L, (0, 0.05, 1.35))
 
-bpy.ops.object.light_add(type="AREA", location=(2.8, -1.2, 3.4))
+bpy.ops.object.light_add(type="AREA", location=(2.6, -2.0, 2.8))
 L2 = bpy.context.object
-L2.data.energy = 200
-L2.data.size = 4.0
-L2.data.color = (0.75, 1.0, 0.85)
-aim(L2, (0, 0.1, 1.2))
+L2.data.energy = 180
+L2.data.size = 3.5
+L2.data.color = (0.85, 0.92, 1.0)
+aim(L2, (0, 0.05, 1.25))
 
-bpy.ops.object.light_add(type="AREA", location=(0.0, 2.5, 3.6))
+bpy.ops.object.light_add(type="AREA", location=(0.0, 2.2, 3.2))
 L3 = bpy.context.object
-L3.data.energy = 140
-L3.data.size = 3.5
-L3.data.color = (0.7, 1.0, 0.8)
-aim(L3, (0, 0.1, 1.1))
+L3.data.energy = 160
+L3.data.size = 3.0
+L3.data.color = (0.9, 0.95, 1.0)
+aim(L3, (0, 0.1, 1.3))
 
-bpy.ops.object.light_add(type="AREA", location=(0.0, -1.8, 0.9))
+bpy.ops.object.light_add(type="AREA", location=(0.0, -1.5, 0.75))
 L4 = bpy.context.object
-L4.data.energy = 120
-L4.data.size = 2.8
-L4.data.color = (0.2, 0.95, 0.45)
-aim(L4, (0, 0.0, 0.6))
+L4.data.energy = 90
+L4.data.size = 2.2
+L4.data.color = (0.25, 0.9, 0.5)
+aim(L4, (0, 0.0, 0.55))
 
 world = bpy.context.scene.world
 if world is None:
@@ -598,7 +609,7 @@ try:
 except Exception:
     scene.render.engine = "BLENDER_EEVEE"
 if hasattr(scene, "eevee"):
-    scene.eevee.taa_render_samples = 12
+    scene.eevee.taa_render_samples = 16
 scene.render.resolution_x = W
 scene.render.resolution_y = H
 out_abs = os.path.abspath(A.output)
@@ -607,7 +618,7 @@ os.makedirs(frames_dir, exist_ok=True)
 scene.render.image_settings.file_format = "PNG"
 scene.render.image_settings.color_mode = "RGB"
 scene.render.filepath = os.path.join(frames_dir, "frame_")
-scene.view_settings.view_transform = "Standard"
+scene.view_settings.view_transform = "Filmic"
 
 print("NEWSDESK_RENDER_START", json.dumps({"frames": LAST, "fps": FPS, "glb": use_glb, "desk": bool(desk_root), "anims": len(imported_actions), "mode": "png", "res": [W, H]}), flush=True)
 bpy.ops.render.render(animation=True)
