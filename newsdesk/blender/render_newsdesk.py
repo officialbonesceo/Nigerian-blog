@@ -159,7 +159,6 @@ def emission_panel(name, color, strength=6.0):
 m_screen = emission_panel("SCREEN_MAIN", (0.01, 0.32, 0.16), 4.2)
 cube("SCREEN", (0, 5.2, 2.3), (9.5, 0.08, 3.6), m_screen)
 
-# Side screens — larger, brighter, angled toward camera
 m_side = emission_panel("SCREEN_SIDE", (0.02, 0.38, 0.20), 5.5)
 side_l = cube("SIDE_L", (-4.6, 3.2, 2.05), (0.06, 2.4, 2.5), m_side)
 side_r = cube("SIDE_R", (4.6, 3.2, 2.05), (0.06, 2.4, 2.5), m_side)
@@ -251,6 +250,63 @@ def find_pose_bone(arm, *candidates):
             if c.lower() in n:
                 return b
     return None
+
+def add_desk_props(desk_root):
+    """Laptop, tablet, books, mug on desk top — simple solid props."""
+    if desk_root is None:
+        return
+    bpy.context.view_layer.update()
+    bb = world_bbox([desk_root] + list(desk_root.children_recursive))
+    if not bb:
+        return
+    dmins, dmaxs = bb
+    cx = (dmins.x + dmaxs.x) * 0.5
+    cy = (dmins.y + dmaxs.y) * 0.5
+    top_z = dmaxs.z + 0.01
+    depth = dmaxs.y - dmins.y
+    width = dmaxs.x - dmins.x
+
+    m_black = mat("PropBlack", (0.05, 0.05, 0.06), 0.35, metallic=0.4)
+    m_screen = mat("PropScreen", (0.08, 0.12, 0.18), 0.2, metallic=0.1)
+    m_book1 = mat("PropBook1", (0.15, 0.35, 0.55), 0.55)
+    m_book2 = mat("PropBook2", (0.55, 0.18, 0.12), 0.55)
+    m_book3 = mat("PropBook3", (0.85, 0.75, 0.45), 0.55)
+    m_silver = mat("PropSilver", (0.55, 0.56, 0.58), 0.25, metallic=0.7)
+    m_white = mat("PropWhite", (0.92, 0.92, 0.9), 0.5)
+    m_ceramic = mat("PropMug", (0.2, 0.45, 0.35), 0.4)
+
+    lx, ly = cx - width * 0.18, cy - depth * 0.12
+    cube("PROP_LAPTOP_BASE", (lx, ly, top_z + 0.012), (0.38, 0.26, 0.018), m_black)
+    lid = cube("PROP_LAPTOP_LID", (lx, ly + 0.08, top_z + 0.12), (0.38, 0.012, 0.22), m_black)
+    try:
+        lid.rotation_euler = Euler((math.radians(-70), 0, 0), "XYZ")
+    except Exception:
+        pass
+    scr = cube("PROP_LAPTOP_SCR", (lx, ly + 0.085, top_z + 0.12), (0.34, 0.008, 0.18), m_screen)
+    try:
+        scr.rotation_euler = Euler((math.radians(-70), 0, 0), "XYZ")
+    except Exception:
+        pass
+
+    tx, ty = cx + width * 0.16, cy - depth * 0.08
+    cube("PROP_TABLET", (tx, ty, top_z + 0.008), (0.16, 0.22, 0.01), m_black)
+    cube("PROP_TABLET_SCR", (tx, ty, top_z + 0.014), (0.14, 0.19, 0.004), m_screen)
+
+    bx, by = cx - width * 0.28, cy + depth * 0.05
+    cube("PROP_BOOK1", (bx, by, top_z + 0.015), (0.14, 0.20, 0.025), m_book1)
+    cube("PROP_BOOK2", (bx + 0.01, by + 0.01, top_z + 0.042), (0.13, 0.19, 0.022), m_book2)
+    cube("PROP_BOOK3", (bx - 0.005, by - 0.01, top_z + 0.065), (0.12, 0.18, 0.02), m_book3)
+
+    cube("PROP_PAD", (cx + width * 0.05, cy - depth * 0.18, top_z + 0.004), (0.18, 0.24, 0.006), m_white)
+
+    pen = cube("PROP_PEN", (cx + width * 0.08, cy - depth * 0.15, top_z + 0.01), (0.12, 0.012, 0.012), m_silver)
+    try:
+        pen.rotation_euler = Euler((0, 0, math.radians(25)), "XYZ")
+    except Exception:
+        pass
+
+    cube("PROP_MUG", (cx + width * 0.26, cy + depth * 0.02, top_z + 0.05), (0.06, 0.06, 0.09), m_ceramic)
+    print("DESK_PROPS_OK", flush=True)
 
 def import_desk(path):
     global desk_root
@@ -379,6 +435,22 @@ def import_glb(path):
             print("SHAPE_KEYS", [kb.name for kb in o.data.shape_keys.key_blocks][:20], flush=True)
             break
 
+    for o in after:
+        if o.type != "MESH":
+            continue
+        for mod in o.modifiers:
+            if mod.type == "ARMATURE":
+                try:
+                    mod.use_deform_preserve_volume = True
+                except Exception:
+                    pass
+        for slot in o.material_slots:
+            if slot.material:
+                try:
+                    slot.material.use_nodes = True
+                except Exception:
+                    pass
+
     print("GLB_OK objects=", len(after), flush=True)
     return True
 
@@ -465,6 +537,7 @@ def apply_animation_plan():
     print("ANIM_PLAN_APPLIED", used, flush=True)
 
 import_desk(desk_glb)
+add_desk_props(desk_root)
 if use_glb:
     ok = import_glb(glb_path)
     if ok:
@@ -589,7 +662,6 @@ def emission_mat(name, color, strength=3.0):
     nt.links.new(em.outputs[0], out.inputs[0])
     return m
 
-# Lower-third 3D bars disabled — real ticker is 2D ffmpeg overlay
 m_red = emission_mat("LT_RED", (0.85, 0.08, 0.12), 4.0)
 cube("LT_RED_BAR", (0.0, -20.0, 0.22), (3.6, 0.02, 0.035), m_red)
 m_green = emission_mat("LT_GREEN", (0.05, 0.65, 0.32), 3.5)
@@ -660,26 +732,22 @@ scene = bpy.context.scene
 scene.frame_start = 1
 scene.frame_end = LAST
 scene.render.fps = FPS
+# Tripo clean cartoon look: Workbench FLAT + TEXTURE (not STUDIO)
+scene.render.engine = "BLENDER_WORKBENCH"
+sh = scene.display.shading
+sh.light = "FLAT"
+sh.color_type = "TEXTURE"
+sh.show_shadows = False
+sh.show_cavity = False
 try:
-    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    sh.show_specular_highlight = False
 except Exception:
-    scene.render.engine = "BLENDER_EEVEE"
-if hasattr(scene, "eevee"):
-    scene.eevee.taa_render_samples = 20
-    for attr, val in (
-        ("use_bloom", True),
-        ("bloom_intensity", 0.08),
-        ("bloom_radius", 3.5),
-        ("use_gtao", True),
-        ("gtao_distance", 0.35),
-        ("gtao_factor", 0.6),
-        ("use_ssr", True),
-    ):
-        if hasattr(scene.eevee, attr):
-            try:
-                setattr(scene.eevee, attr, val)
-            except Exception:
-                pass
+    pass
+try:
+    scene.display.render_aa = "FXAA"
+except Exception:
+    pass
+print("WORKBENCH_FLAT_TEXTURE", flush=True)
 scene.render.resolution_x = W
 scene.render.resolution_y = H
 out_abs = os.path.abspath(A.output)
@@ -688,9 +756,13 @@ os.makedirs(frames_dir, exist_ok=True)
 scene.render.image_settings.file_format = "PNG"
 scene.render.image_settings.color_mode = "RGB"
 scene.render.filepath = os.path.join(frames_dir, "frame_")
-scene.view_settings.view_transform = "Filmic"
+scene.view_settings.view_transform = "Standard"
+try:
+    scene.view_settings.exposure = 0.15
+except Exception:
+    pass
 
-print("NEWSDESK_RENDER_START", json.dumps({"frames": LAST, "fps": FPS, "glb": use_glb, "desk": bool(desk_root), "anims": len(imported_actions), "mode": "png", "res": [W, H]}), flush=True)
+print("NEWSDESK_RENDER_START", json.dumps({"frames": LAST, "fps": FPS, "glb": use_glb, "desk": bool(desk_root), "anims": len(imported_actions), "mode": "png", "res": [W, H], "engine": "WORKBENCH_FLAT"}), flush=True)
 bpy.ops.render.render(animation=True)
 
 pattern = os.path.join(frames_dir, "frame_%04d.png")
