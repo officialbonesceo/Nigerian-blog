@@ -4,13 +4,34 @@
     "width": 960,
     "height": 540,
     "duration_seconds": 6,
-    "title": "9jaBeacon Desk — balanced quality"
+    "title": "9jaBeacon Desk — screens + ticker"
   },
   "character": "newsdesk/characters/female_executive.json",
   "desk_glb": "assets/presenter/Newsdesk.glb",
   "environment": "newsdesk/environments/studio_broadcast_v2.json",
   "headline": "Skills over certificates — Minister Alausa",
-  "ticker": "9jaBeacon · NEWS · BUSINESS · FINANCE",
+  "ticker": {
+    "site": "9jabeacon.name.ng",
+    "socials": "@9jaBeacon · Bluesky · X",
+    "items": [
+      "Skills over certificates — Minister Alausa",
+      "Naira market watch: traders eye week-end close",
+      "Power grid: more states report improved supply",
+      "9jabeacon.name.ng · NEWS · BUSINESS · FINANCE"
+    ]
+  },
+  "side_screens": {
+    "left": [
+      "EDUCATION",
+      "Skills over paper",
+      "Minister Alausa"
+    ],
+    "right": [
+      "LIVE DESK",
+      "Nigeria today",
+      "9jaBeacon"
+    ]
+  },
   "boards": [],
   "animation_plan": [
     { "name": "Sit idle (chair)", "start": 0.0, "end": 6.0 }
