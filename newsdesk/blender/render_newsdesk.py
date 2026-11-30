@@ -156,11 +156,45 @@ def emission_panel(name, color, strength=6.0):
     nt.links.new(em.outputs[0], out.inputs[0])
     return m
 
-m_screen = emission_panel("SCREEN_MAIN", (0.01, 0.28, 0.14), 3.5)
+m_screen = emission_panel("SCREEN_MAIN", (0.01, 0.32, 0.16), 4.2)
 cube("SCREEN", (0, 5.2, 2.3), (9.5, 0.08, 3.6), m_screen)
-m_side = emission_panel("SCREEN_SIDE", (0.01, 0.22, 0.12), 2.5)
-cube("SIDE_L", (-5.2, 3.5, 2.0), (0.08, 2.8, 2.8), m_side)
-cube("SIDE_R", (5.2, 3.5, 2.0), (0.08, 2.8, 2.8), m_side)
+
+# Side screens — larger, brighter, angled toward camera
+m_side = emission_panel("SCREEN_SIDE", (0.02, 0.38, 0.20), 5.5)
+side_l = cube("SIDE_L", (-4.6, 3.2, 2.05), (0.06, 2.4, 2.5), m_side)
+side_r = cube("SIDE_R", (4.6, 3.2, 2.05), (0.06, 2.4, 2.5), m_side)
+try:
+    side_l.rotation_euler = Euler((0, 0, math.radians(12)), "XYZ")
+    side_r.rotation_euler = Euler((0, 0, math.radians(-12)), "XYZ")
+except Exception:
+    pass
+
+side_cfg = seed.get("side_screens") or {}
+left_lines = side_cfg.get("left") or ["EDUCATION", "Skills focus", "9jaBeacon"]
+right_lines = side_cfg.get("right") or ["LIVE DESK", "Nigeria", "9jaBeacon"]
+
+def add_side_text(name, lines, x, y, z0, rot_z):
+    try:
+        for i, line in enumerate(lines[:3]):
+            bpy.ops.object.text_add(location=(x, y, z0 - i * 0.35))
+            t = bpy.context.object
+            t.name = f"{name}_{i}"
+            t.data.body = str(line)[:28]
+            t.data.size = 0.22 if i == 0 else 0.16
+            t.data.extrude = 0.004
+            t.rotation_euler = Euler((math.radians(90), 0, math.radians(rot_z)), "XYZ")
+            mt = emission_panel(f"{name}_MAT_{i}", (1.0, 1.0, 1.0) if i == 0 else (0.75, 1.0, 0.88), 9.0 if i == 0 else 6.0)
+            if t.data.materials:
+                t.data.materials[0] = mt
+            else:
+                t.data.materials.append(mt)
+    except Exception as e:
+        print("SIDE_TEXT_FAIL", name, e, flush=True)
+
+add_side_text("SIDE_L_TXT", left_lines, -4.55, 3.15, 2.55, 12)
+add_side_text("SIDE_R_TXT", right_lines, 4.55, 3.15, 2.55, -12)
+print("SIDE_SCREENS_OK", left_lines, right_lines, flush=True)
+
 m_strip = emission_panel("LIGHT_STRIP", (0.9, 0.93, 1.0), 6.0)
 for i, x in enumerate((-2.5, 0.0, 2.5)):
     cube(f"STRIP_{i}", (x, 0.5, 4.55), (1.8, 8.0, 0.06), m_strip)
@@ -555,14 +589,14 @@ def emission_mat(name, color, strength=3.0):
     nt.links.new(em.outputs[0], out.inputs[0])
     return m
 
-# Lower-third bars disabled (were appearing as cyan/pink strips)
+# Lower-third 3D bars disabled — real ticker is 2D ffmpeg overlay
 m_red = emission_mat("LT_RED", (0.85, 0.08, 0.12), 4.0)
 cube("LT_RED_BAR", (0.0, -20.0, 0.22), (3.6, 0.02, 0.035), m_red)
 m_green = emission_mat("LT_GREEN", (0.05, 0.65, 0.32), 3.5)
 cube("LT_GREEN_BAR", (0.0, -20.0, 0.32), (3.6, 0.02, 0.12), m_green)
 m_plate = mat("LT_PLATE", (0.02, 0.03, 0.04), 0.7)
 cube("LT_PLATE", (0.0, -20.0, 0.48), (3.6, 0.015, 0.22), m_plate)
-print("LOWER_THIRD_DISABLED", flush=True)
+print("LOWER_THIRD_DISABLED_3D", flush=True)
 
 bpy.ops.object.camera_add(location=(0, -5.0, 1.15))
 cam = bpy.context.object
