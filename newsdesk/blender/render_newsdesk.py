@@ -13,7 +13,7 @@ cfg = seed["project"]
 FPS = min(int(cfg.get("fps", 16)), 24)
 W = min(int(cfg.get("width", 960)), 1280)
 H = min(int(cfg.get("height", 540)), 720)
-DUR = min(float(cfg.get("duration_seconds", 8)), 20.0)
+DUR = min(float(cfg.get("duration_seconds", 8)), 60.0)
 LAST = max(16, int(FPS * DUR))
 
 def load_json(path):
@@ -156,10 +156,10 @@ def emission_panel(name, color, strength=6.0):
     nt.links.new(em.outputs[0], out.inputs[0])
     return m
 
-m_screen = emission_panel("SCREEN_MAIN", (0.01, 0.32, 0.16), 4.2)
+m_screen = emission_panel("SCREEN_MAIN", (0.02, 0.28, 0.15), 3.2)
 cube("SCREEN", (0, 5.2, 2.3), (9.5, 0.08, 3.6), m_screen)
 
-m_side = emission_panel("SCREEN_SIDE", (0.02, 0.38, 0.20), 5.5)
+m_side = emission_panel("SCREEN_SIDE", (0.02, 0.30, 0.16), 3.8)
 side_l = cube("SIDE_L", (-4.6, 3.2, 2.05), (0.06, 2.4, 2.5), m_side)
 side_r = cube("SIDE_R", (4.6, 3.2, 2.05), (0.06, 2.4, 2.5), m_side)
 try:
@@ -169,20 +169,29 @@ except Exception:
     pass
 
 side_cfg = seed.get("side_screens") or {}
-left_lines = side_cfg.get("left") or ["EDUCATION", "Skills focus", "9jaBeacon"]
-right_lines = side_cfg.get("right") or ["LIVE DESK", "Nigeria", "9jaBeacon"]
+left_lines = side_cfg.get("left") or ["EDUCATION", "Skills focus"]
+right_lines = side_cfg.get("right") or ["LIVE DESK", "Nigeria"]
 
 def add_side_text(name, lines, x, y, z0, rot_z):
+    """One title + one subtitle per side — keep readable."""
     try:
-        for i, line in enumerate(lines[:3]):
-            bpy.ops.object.text_add(location=(x, y, z0 - i * 0.35))
+        for i, line in enumerate(list(lines)[:2]):
+            bpy.ops.object.text_add(location=(x, y + 0.02, z0 - i * 0.42))
             t = bpy.context.object
             t.name = f"{name}_{i}"
-            t.data.body = str(line)[:28]
-            t.data.size = 0.22 if i == 0 else 0.16
-            t.data.extrude = 0.004
+            t.data.body = str(line)[:22]
+            t.data.size = 0.28 if i == 0 else 0.16
+            t.data.extrude = 0.006
+            try:
+                t.data.align_x = "CENTER"
+            except Exception:
+                pass
             t.rotation_euler = Euler((math.radians(90), 0, math.radians(rot_z)), "XYZ")
-            mt = emission_panel(f"{name}_MAT_{i}", (1.0, 1.0, 1.0) if i == 0 else (0.75, 1.0, 0.88), 9.0 if i == 0 else 6.0)
+            mt = emission_panel(
+                f"{name}_MAT_{i}",
+                (1.0, 1.0, 1.0) if i == 0 else (0.7, 0.95, 0.85),
+                7.0 if i == 0 else 4.5,
+            )
             if t.data.materials:
                 t.data.materials[0] = mt
             else:
@@ -190,9 +199,9 @@ def add_side_text(name, lines, x, y, z0, rot_z):
     except Exception as e:
         print("SIDE_TEXT_FAIL", name, e, flush=True)
 
-add_side_text("SIDE_L_TXT", left_lines, -4.55, 3.15, 2.55, 12)
-add_side_text("SIDE_R_TXT", right_lines, 4.55, 3.15, 2.55, -12)
-print("SIDE_SCREENS_OK", left_lines, right_lines, flush=True)
+add_side_text("SIDE_L_TXT", left_lines, -4.45, 2.95, 2.4, 8)
+add_side_text("SIDE_R_TXT", right_lines, 4.45, 2.95, 2.4, -8)
+print("SIDE_SCREENS_OK", left_lines[:2], right_lines[:2], flush=True)
 
 m_strip = emission_panel("LIGHT_STRIP", (0.9, 0.93, 1.0), 6.0)
 for i, x in enumerate((-2.5, 0.0, 2.5)):
@@ -252,7 +261,7 @@ def find_pose_bone(arm, *candidates):
     return None
 
 def add_desk_props(desk_root):
-    """Laptop, tablet, books, mug on desk top — simple solid props."""
+    """Small laptop + tablet + books sitting on desk top (not floating)."""
     if desk_root is None:
         return
     bpy.context.view_layer.update()
@@ -262,51 +271,42 @@ def add_desk_props(desk_root):
     dmins, dmaxs = bb
     cx = (dmins.x + dmaxs.x) * 0.5
     cy = (dmins.y + dmaxs.y) * 0.5
-    top_z = dmaxs.z + 0.01
-    depth = dmaxs.y - dmins.y
-    width = dmaxs.x - dmins.x
+    top_z = dmaxs.z - 0.005
+    depth = max(0.4, dmaxs.y - dmins.y)
+    width = max(0.8, dmaxs.x - dmins.x)
 
-    m_black = mat("PropBlack", (0.05, 0.05, 0.06), 0.35, metallic=0.4)
-    m_screen = mat("PropScreen", (0.08, 0.12, 0.18), 0.2, metallic=0.1)
-    m_book1 = mat("PropBook1", (0.15, 0.35, 0.55), 0.55)
-    m_book2 = mat("PropBook2", (0.55, 0.18, 0.12), 0.55)
-    m_book3 = mat("PropBook3", (0.85, 0.75, 0.45), 0.55)
-    m_silver = mat("PropSilver", (0.55, 0.56, 0.58), 0.25, metallic=0.7)
-    m_white = mat("PropWhite", (0.92, 0.92, 0.9), 0.5)
-    m_ceramic = mat("PropMug", (0.2, 0.45, 0.35), 0.4)
+    m_black = mat("PropBlack", (0.04, 0.04, 0.05), 0.3, metallic=0.5)
+    m_scr = mat("PropScreen", (0.05, 0.08, 0.12), 0.15)
+    m_book = mat("PropBook", (0.12, 0.28, 0.48), 0.55)
+    m_book2 = mat("PropBook2", (0.5, 0.15, 0.12), 0.55)
+    m_white = mat("PropPad", (0.9, 0.9, 0.88), 0.6)
 
-    lx, ly = cx - width * 0.18, cy - depth * 0.12
-    cube("PROP_LAPTOP_BASE", (lx, ly, top_z + 0.012), (0.38, 0.26, 0.018), m_black)
-    lid = cube("PROP_LAPTOP_LID", (lx, ly + 0.08, top_z + 0.12), (0.38, 0.012, 0.22), m_black)
+    lx = cx - width * 0.12
+    ly = cy - depth * 0.08
+    cube("PROP_LAPTOP_BASE", (lx, ly, top_z + 0.008), (0.28, 0.18, 0.012), m_black)
+    lid = cube("PROP_LAPTOP_LID", (lx, ly + 0.06, top_z + 0.09), (0.28, 0.01, 0.16), m_black)
     try:
-        lid.rotation_euler = Euler((math.radians(-70), 0, 0), "XYZ")
+        lid.rotation_euler = Euler((math.radians(-65), 0, 0), "XYZ")
     except Exception:
         pass
-    scr = cube("PROP_LAPTOP_SCR", (lx, ly + 0.085, top_z + 0.12), (0.34, 0.008, 0.18), m_screen)
+    scr = cube("PROP_LAPTOP_SCR", (lx, ly + 0.065, top_z + 0.09), (0.25, 0.006, 0.13), m_scr)
     try:
-        scr.rotation_euler = Euler((math.radians(-70), 0, 0), "XYZ")
-    except Exception:
-        pass
-
-    tx, ty = cx + width * 0.16, cy - depth * 0.08
-    cube("PROP_TABLET", (tx, ty, top_z + 0.008), (0.16, 0.22, 0.01), m_black)
-    cube("PROP_TABLET_SCR", (tx, ty, top_z + 0.014), (0.14, 0.19, 0.004), m_screen)
-
-    bx, by = cx - width * 0.28, cy + depth * 0.05
-    cube("PROP_BOOK1", (bx, by, top_z + 0.015), (0.14, 0.20, 0.025), m_book1)
-    cube("PROP_BOOK2", (bx + 0.01, by + 0.01, top_z + 0.042), (0.13, 0.19, 0.022), m_book2)
-    cube("PROP_BOOK3", (bx - 0.005, by - 0.01, top_z + 0.065), (0.12, 0.18, 0.02), m_book3)
-
-    cube("PROP_PAD", (cx + width * 0.05, cy - depth * 0.18, top_z + 0.004), (0.18, 0.24, 0.006), m_white)
-
-    pen = cube("PROP_PEN", (cx + width * 0.08, cy - depth * 0.15, top_z + 0.01), (0.12, 0.012, 0.012), m_silver)
-    try:
-        pen.rotation_euler = Euler((0, 0, math.radians(25)), "XYZ")
+        scr.rotation_euler = Euler((math.radians(-65), 0, 0), "XYZ")
     except Exception:
         pass
 
-    cube("PROP_MUG", (cx + width * 0.26, cy + depth * 0.02, top_z + 0.05), (0.06, 0.06, 0.09), m_ceramic)
-    print("DESK_PROPS_OK", flush=True)
+    tx = cx + width * 0.14
+    ty = cy - depth * 0.06
+    cube("PROP_TABLET", (tx, ty, top_z + 0.005), (0.12, 0.16, 0.008), m_black)
+    cube("PROP_TABLET_SCR", (tx, ty, top_z + 0.01), (0.10, 0.14, 0.003), m_scr)
+
+    bx = cx - width * 0.22
+    by = cy + depth * 0.02
+    cube("PROP_BOOK1", (bx, by, top_z + 0.012), (0.11, 0.15, 0.018), m_book)
+    cube("PROP_BOOK2", (bx + 0.008, by + 0.008, top_z + 0.032), (0.10, 0.14, 0.016), m_book2)
+
+    cube("PROP_PAD", (cx + width * 0.02, cy - depth * 0.12, top_z + 0.003), (0.12, 0.16, 0.004), m_white)
+    print("DESK_PROPS_OK", "top_z", round(top_z, 3), flush=True)
 
 def import_desk(path):
     global desk_root
@@ -732,22 +732,26 @@ scene = bpy.context.scene
 scene.frame_start = 1
 scene.frame_end = LAST
 scene.render.fps = FPS
-# Tripo clean cartoon look: Workbench FLAT + TEXTURE (not STUDIO)
-scene.render.engine = "BLENDER_WORKBENCH"
-sh = scene.display.shading
-sh.light = "FLAT"
-sh.color_type = "TEXTURE"
-sh.show_shadows = False
-sh.show_cavity = False
 try:
-    sh.show_specular_highlight = False
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
 except Exception:
-    pass
-try:
-    scene.display.render_aa = "FXAA"
-except Exception:
-    pass
-print("WORKBENCH_FLAT_TEXTURE", flush=True)
+    scene.render.engine = "BLENDER_EEVEE"
+if hasattr(scene, "eevee"):
+    scene.eevee.taa_render_samples = 8
+    for attr, val in (
+        ("use_bloom", True),
+        ("bloom_intensity", 0.08),
+        ("bloom_radius", 3.0),
+        ("use_gtao", True),
+        ("gtao_distance", 0.3),
+        ("gtao_factor", 0.5),
+    ):
+        if hasattr(scene.eevee, attr):
+            try:
+                setattr(scene.eevee, attr, val)
+            except Exception:
+                pass
+print("EEVEE_OK", flush=True)
 scene.render.resolution_x = W
 scene.render.resolution_y = H
 out_abs = os.path.abspath(A.output)
@@ -756,13 +760,9 @@ os.makedirs(frames_dir, exist_ok=True)
 scene.render.image_settings.file_format = "PNG"
 scene.render.image_settings.color_mode = "RGB"
 scene.render.filepath = os.path.join(frames_dir, "frame_")
-scene.view_settings.view_transform = "Standard"
-try:
-    scene.view_settings.exposure = 0.15
-except Exception:
-    pass
+scene.view_settings.view_transform = "Filmic"
 
-print("NEWSDESK_RENDER_START", json.dumps({"frames": LAST, "fps": FPS, "glb": use_glb, "desk": bool(desk_root), "anims": len(imported_actions), "mode": "png", "res": [W, H], "engine": "WORKBENCH_FLAT"}), flush=True)
+print("NEWSDESK_RENDER_START", json.dumps({"frames": LAST, "fps": FPS, "glb": use_glb, "desk": bool(desk_root), "anims": len(imported_actions), "mode": "png", "res": [W, H], "engine": "EEVEE"}), flush=True)
 bpy.ops.render.render(animation=True)
 
 pattern = os.path.join(frames_dir, "frame_%04d.png")
