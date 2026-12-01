@@ -5,7 +5,7 @@
 import { getVerifiedMarketRates } from '../lib/market-rates';
 
 const initialData = await getVerifiedMarketRates();
-const initialUsdRate = initialData.rates.find((r) => r.id === 'usd')?.officialSell || 1332;
+const initialUsdRate = initialData.rates.find((r) => r.id === 'usd')?.officialSell || 1372;
 const initialCalcDisplay = Math.round(100 * initialUsdRate).toLocaleString('en-US');
 const seedRatesJson = JSON.stringify(
   Object.fromEntries(
@@ -133,7 +133,7 @@ const seedRatesJson = JSON.stringify(
       <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
       <span id="market-rates-source">Source: {initialData.source}</span>
     </div>
-    <span>Informational only. No external redirect.</span>
+    <span>Informational only. Auto-refresh 30s.</span>
   </div>
 </section>
 
@@ -154,7 +154,7 @@ const seedRatesJson = JSON.stringify(
       var calcCurrency = document.getElementById('calc-select-currency');
       var calcResult = document.getElementById('calc-result-naira');
 
-      var currentRates = { usd: 1332, gbp: 1765, eur: 1494, cad: 942, usdt: 1385 };
+      var currentRates = { usd: 1372, gbp: 1795, eur: 1498, cad: 968, usdt: 1370 };
       try {
         var seed = section.getAttribute('data-seed-rates');
         if (seed) Object.assign(currentRates, JSON.parse(seed));
@@ -164,7 +164,7 @@ const seedRatesJson = JSON.stringify(
         if (!calcAmount || !calcCurrency || !calcResult) return;
         var amt = parseFloat(calcAmount.value) || 0;
         var curr = calcCurrency.value || 'usd';
-        var rate = currentRates[curr] || 1332;
+        var rate = currentRates[curr] || 1372;
         calcResult.textContent = '₦' + Math.round(amt * rate).toLocaleString('en-US');
       }
 
@@ -249,7 +249,10 @@ const seedRatesJson = JSON.stringify(
         }
         setInterval(function () {
           fetchAndApplyRates(false);
-        }, 45000);
+        }, 30000);
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') fetchAndApplyRates(false);
+        });
       }
 
       fetchAndApplyRates(false);

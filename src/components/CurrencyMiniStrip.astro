@@ -70,7 +70,7 @@ const nowStr = new Date().toLocaleTimeString('en-NG', {
 
 <script is:inline>
   (function () {
-    var REFRESH_MS = 45000;
+    var REFRESH_MS = 30000;
     var bound = false;
 
     function fmt(n) {
@@ -134,6 +134,9 @@ const nowStr = new Date().toLocaleTimeString('en-NG', {
       if (!bound) {
         bound = true;
         setInterval(refreshMiniStrip, REFRESH_MS);
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') refreshMiniStrip();
+        });
       }
     }
 
