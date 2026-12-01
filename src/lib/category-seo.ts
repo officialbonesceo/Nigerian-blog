@@ -8,15 +8,28 @@ const CATEGORY_DEFAULTS: Record<
 > = {
   'naija-news': {
     section: 'Nigeria News',
-    keywords: ['Nigeria news', 'Naija news', 'Lagos', 'Abuja'],
+    keywords: ['Nigeria news', 'Naija news', 'Lagos', 'Abuja', 'Tinubu', 'INEC'],
     description:
       'Latest Nigerian news: politics, security, states and everyday stories across the country. Clear updates from 9jaBeacon.',
   },
   business: {
     section: 'Business',
-    keywords: ['Nigeria business', 'economy', 'Naira', 'CBN', 'markets'],
+    keywords: [
+      'dollar rate today',
+      'dollar to naira',
+      'cbn exchange rate',
+      'usd to naira',
+      'naira to dollar today',
+      'ngn to usd',
+      'cbn rate',
+      'inflation rate nigeria',
+      'exchange rate',
+      'Naira',
+      'CBN',
+      'markets',
+    ],
     description:
-      'Nigeria business and economy news: naira, markets, companies, policy and hustle stories explained simply on 9jaBeacon.',
+      'Dollar rate today, CBN exchange rate, naira markets, inflation and hustle stories explained simply on 9jaBeacon.',
   },
   sports: {
     section: 'Sports',
@@ -32,9 +45,20 @@ const CATEGORY_DEFAULTS: Record<
   },
   'money-hustle': {
     section: 'Business',
-    keywords: ['Nigeria business', 'economy', 'Naira', 'CBN', 'markets'],
+    keywords: [
+      'dollar rate today',
+      'dollar to naira',
+      'cbn exchange rate',
+      'usd to naira',
+      'naira to dollar today',
+      'ngn to usd',
+      'inflation rate',
+      'Naira',
+      'CBN',
+      'markets',
+    ],
     description:
-      'Nigeria business and economy news: naira, markets, companies, policy and hustle stories explained simply on 9jaBeacon.',
+      'Dollar to naira, CBN rates, inflation and Nigeria business news for everyday readers on 9jaBeacon.',
   },
 };
 
@@ -66,7 +90,6 @@ export function buildMetaDescription(
   categoryLabel: string
 ): string {
   let base = (summary || title || '').replace(/\s+/g, ' ').trim();
-  // Strip bylines like "By Name, CITY" that Ahrefs flagged as weak meta
   base = base.replace(/^By\s+[^.]{2,60}\.?\s*/i, '').trim();
   if (base.length < 120) {
     const pad = ` ${categoryLabel} coverage on 9jaBeacon — Nigerian news for everyday readers.`;
