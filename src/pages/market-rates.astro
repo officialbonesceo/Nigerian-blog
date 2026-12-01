@@ -10,24 +10,27 @@ export const prerender = false;
 const db = getD1(Astro.locals);
 const siteSettings = await getSiteSettings(db);
 
-const pageTitle = "Nigeria Daily Currency & Market Rates Today (USD, GBP, EUR to NGN) | 9jaBeacon";
-const pageDesc = "Real-time verified daily exchange rates for US Dollar (USD), British Pound (GBP), Euro (EUR), Canadian Dollar (CAD), and USDT to Nigerian Naira. Verified against CBN NAFEM and parallel street benchmarks.";
+// Keyword-led title/desc from Search Console / KeywordStats (dollar rate today, dollar to naira, CBN exchange rate)
+const pageTitle =
+  "Dollar to Naira Today & CBN Exchange Rate | USD, GBP, EUR — 9jaBeacon";
+const pageDesc =
+  "Dollar rate today and CBN exchange rate (NAFEM): live USD to Naira, NGN to USD, pound and euro. Parallel Aboki-style street rates, USDT, and petrol benchmarks updated through the day.";
 
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "FinancialService",
-      "name": "Nigeria Daily Currency & Foreign Exchange Rates Wire",
+      "name": "Nigeria Dollar to Naira & CBN Exchange Rate Wire",
       "description": pageDesc,
       "provider": {
         "@type": "NewsMediaOrganization",
         "name": "9jaBeacon",
-        "url": "https://www.9jabeacon.name.ng"
+        "url": "https://www.9jabeacon.name.ng",
       },
       "url": "https://www.9jabeacon.name.ng/market-rates",
       "currenciesAccepted": "NGN, USD, GBP, EUR, CAD, USDT",
-      "areaServed": "Nigeria"
+      "areaServed": "Nigeria",
     },
     {
       "@type": "WebPage",
@@ -38,77 +41,87 @@ const jsonLd = {
       "isPartOf": {
         "@type": "WebSite",
         "name": "9jaBeacon",
-        "url": "https://www.9jabeacon.name.ng"
+        "url": "https://www.9jabeacon.name.ng",
       },
       "about": [
-        { "@type": "Thing", "name": "Dollar to Naira Exchange Rate" },
-        { "@type": "Thing", "name": "CBN NAFEM Official Window" },
-        { "@type": "Thing", "name": "Aboki FX Street Parallel Market" },
-        { "@type": "Thing", "name": "Pound to Naira Today" },
-        { "@type": "Thing", "name": "Euro to Naira Today" },
-        { "@type": "Thing", "name": "USDT to Naira P2P Rate" }
-      ]
-    }
-  ]
+        { "@type": "Thing", "name": "Dollar rate today" },
+        { "@type": "Thing", "name": "Dollar to Naira" },
+        { "@type": "Thing", "name": "CBN exchange rate" },
+        { "@type": "Thing", "name": "USD to Naira today" },
+        { "@type": "Thing", "name": "Naira to dollar today" },
+        { "@type": "Thing", "name": "CBN NAFEM official window" },
+        { "@type": "Thing", "name": "Aboki FX / parallel market" },
+        { "@type": "Thing", "name": "Inflation rate in Nigeria" },
+      ],
+      "keywords":
+        "dollar rate today, dollar to naira, cbn exchange rate, usd to naira, naira to dollar today, ngn to usd, cbn rate, exchange rate nigeria",
+    },
+  ],
 };
 ---
 
-<Layout
-  title={pageTitle}
-  description={pageDesc}
-  activeNav="business"
->
+<Layout title={pageTitle} description={pageDesc} activeNav="business">
   <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 
   <div class="space-y-6">
-    <!-- Breadcrumb -->
     <nav class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-mono">
       <a href="/" class="hover:text-emerald-600 dark:hover:text-emerald-400">Home</a>
       <span>/</span>
       <a href="/category/business" class="hover:text-emerald-600 dark:hover:text-emerald-400">Business</a>
       <span>/</span>
-      <span class="text-slate-900 dark:text-white font-bold">Currency & Market Rates</span>
+      <span class="text-slate-900 dark:text-white font-bold">Dollar rate today · CBN exchange</span>
     </nav>
 
-    <!-- Page Title & Authority Header -->
     <header class="p-5 sm:p-6 rounded-2xl bg-slate-900 text-white border border-slate-800 shadow-sm relative overflow-hidden">
       <div class="relative z-10 max-w-2xl space-y-2">
         <span class="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-mono font-black uppercase tracking-wider">
-          LIVE MACROECONOMIC INTELLIGENCE
+          LIVE · DOLLAR RATE TODAY · CBN NAFEM
         </span>
         <h1 class="text-xl sm:text-2xl font-black text-white tracking-tight">
-          Nigeria Daily Currency & Exchange Rate Wire
+          Dollar to Naira Today — CBN Exchange Rate & Parallel Market
         </h1>
         <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-          Daily verified benchmarks tracking the Central Bank of Nigeria (CBN) autonomous NAFEM window, street parallel market rates, fuel pump benchmarks, and precious metals.
+          Track <strong class="text-white">dollar rate today</strong>, official
+          <strong class="text-white">CBN exchange rate</strong> (NAFEM), street/BDC (Aboki-style) parallel, GBP, EUR, CAD, USDT, and petrol. Updated for freelancers, importers, and families sending or receiving naira.
         </p>
       </div>
     </header>
 
-    <!-- Top Strategic Sponsor Banner -->
     <AdSlot format="banner-320x50" index={0} />
 
-    <!-- Live Market Rates Ticker & Converter -->
     <MarketRatesTicker />
 
-    <!-- Explanatory Analysis & SEO Context -->
     <section class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 space-y-3 leading-relaxed shadow-xs">
       <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-        <span>Understanding Nigeria's Foreign Exchange Mechanisms (NAFEM vs Parallel)</span>
+        <span>Dollar to Naira & CBN exchange rate — how we show it</span>
       </h2>
       <p>
-        The Nigerian Autonomous Foreign Exchange Market (NAFEM) serves as the official price discovery corridor supervised by the Central Bank of Nigeria (CBN). Authorized dealer banks and corporate institutional buyers execute trade settlements based on market-driven order books.
+        The <strong>Central Bank of Nigeria (CBN)</strong> autonomous window (NAFEM) is the official price-discovery corridor for interbank and authorised dealer trades. 9jaBeacon’s “official” line tracks multi-source USD/NGN medians aligned with that corridor. The parallel line reflects typical BDC / street cash premia used for small retail needs — what many people still call the Aboki rate.
       </p>
       <p>
-        Concurrently, the Bureau De Change (BDC) and retail OTC street windows cater to small-scale individual cash needs, travel allowances, and educational remittances. 9jaBeacon updates these benchmarks 4 times daily to empower freelancers, importers, and diaspora families with verified pricing transparency.
+        Use this page when you search for <em>dollar rate today</em>, <em>usd to naira today</em>, <em>naira to dollar today</em>, <em>cbn exchange rate today</em>, or <em>ngn to usd</em>. For inflation context and policy stories, follow our Business / Money Hustle desk and the CBN topic hub.
       </p>
     </section>
 
-    <!-- Mid Opportunities Sponsored Grid -->
+    <section class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 space-y-3 leading-relaxed shadow-xs">
+      <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+        <span>USD, GBP, EUR, USDT — what each number means</span>
+      </h2>
+      <ul class="list-disc pl-5 space-y-1.5">
+        <li><strong>USD / NGN</strong> — primary dollar to naira quote (official vs parallel).</li>
+        <li><strong>GBP / NGN & EUR / NGN</strong> — useful for study fees, visas, and trade.</li>
+        <li><strong>USDT / NGN</strong> — P2P digital dollar benchmark when the feed is live.</li>
+        <li><strong>PMS / litre</strong> — average pump price context for cost-of-living readers.</li>
+      </ul>
+      <p class="text-slate-500 dark:text-slate-400">
+        Rates move through the day. Always confirm large transfers with your bank or licensed BDC before you send money.
+      </p>
+    </section>
+
     <AdSlot format="opportunities-grid" index={1} />
 
-    <!-- FAQ Section -->
     <FAQSection />
   </div>
 </Layout>
