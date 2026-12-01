@@ -1,0 +1,51 @@
+name: D1 Clear Unsafe Images
+
+# Null out publisher-scraped / copyright-risk image_url values in D1.
+# Safe hosts (Unsplash, Wikimedia, Pexels, Cloudinary, data:) are kept.
+on:
+  workflow_dispatch:
+
+jobs:
+  clear-images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Clear unsafe article images via Cloudflare D1 API
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          CLOUDFLARE_D1_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
+        run: |
+          set -euo pipefail
+          TOKEN="${CLOUDFLARE_D1_API_TOKEN:-$CLOUDFLARE_API_TOKEN}"
+          test -n "${CLOUDFLARE_ACCOUNT_ID:-}"
+          test -n "${TOKEN:-}"
+          test -n "${CLOUDFLARE_D1_DATABASE_ID:-}"
+          API="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/d1/database/${CLOUDFLARE_D1_DATABASE_ID}/query"
+
+          run_sql() {
+            local sql="$1"
+            echo "---- SQL ----"
+            echo "$sql" | head -c 200
+            echo "..."
+            curl -sS -X POST "$API" \
+              -H "Authorization: Bearer ${TOKEN}" \
+              -H "Content-Type: application/json" \
+              --data "$(jq -n --arg s "$sql" '{sql:$s}')" | tee /tmp/d1-out.json
+            echo
+            jq -e '.success == true' /tmp/d1-out.json >/dev/null || {
+              echo 'D1 query failed'
+              cat /tmp/d1-out.json
+              exit 1
+            }
+          }
+
+          run_sql "SELECT COUNT(*) AS before_unsafe FROM articles WHERE image_url IS NOT NULL AND TRIM(image_url) != '' AND lower(image_url) NOT LIKE '%images.unsplash.com%' AND lower(image_url) NOT LIKE '%upload.wikimedia.org%' AND lower(image_url) NOT LIKE '%images.pexels.com%' AND lower(image_url) NOT LIKE '%cloudinary.com%' AND lower(image_url) NOT LIKE 'data:image/%' AND lower(image_url) NOT LIKE '%9jabeacon%'"
+
+          run_sql "UPDATE articles SET image_url = NULL, image_caption = COALESCE(image_caption, title) || ' — 9jaBeacon editorial card.', image_credit = '9jaBeacon Editorial Visual Desk', image_license = 'Editorial (own graphic)', updated_at = datetime('now') WHERE image_url IS NOT NULL AND TRIM(image_url) != '' AND lower(image_url) NOT LIKE '%images.unsplash.com%' AND lower(image_url) NOT LIKE '%unsplash.com%' AND lower(image_url) NOT LIKE '%upload.wikimedia.org%' AND lower(image_url) NOT LIKE '%commons.wikimedia.org%' AND lower(image_url) NOT LIKE '%images.pexels.com%' AND lower(image_url) NOT LIKE '%pexels.com%' AND lower(image_url) NOT LIKE '%cloudinary.com%' AND lower(image_url) NOT LIKE 'data:image/%' AND lower(image_url) NOT LIKE '%9jabeacon%'"
+
+          run_sql "UPDATE articles SET author_avatar = NULL WHERE author_avatar IS NOT NULL AND TRIM(author_avatar) != '' AND lower(author_avatar) NOT LIKE '%images.unsplash.com%' AND lower(author_avatar) NOT LIKE '%upload.wikimedia.org%' AND lower(author_avatar) NOT LIKE '%images.pexels.com%' AND lower(author_avatar) NOT LIKE '%cloudinary.com%' AND lower(author_avatar) NOT LIKE 'data:image/%' AND lower(author_avatar) NOT LIKE '%9jabeacon%'"
+
+          run_sql "SELECT COUNT(*) AS remaining_with_any_image FROM articles WHERE image_url IS NOT NULL AND TRIM(image_url) != ''"
+          echo Done.
