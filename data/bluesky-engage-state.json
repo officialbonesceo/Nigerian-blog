@@ -2,7 +2,8 @@
   "date": "2026-12-01",
   "follows": [],
   "likes": [
-    "at://did:plc:c3trgrjblcudkdpqzydvzyn4/app.bsky.feed.post/3n3dxwijyq322"
+    "at://did:plc:c3trgrjblcudkdpqzydvzyn4/app.bsky.feed.post/3n3dxwijyq322",
+    "at://did:plc:meqmwbhzho65fuef7notuzr5/app.bsky.feed.post/3n3mrekfrra2v"
   ],
   "followedEver": [
     "did:plc:yvu2cdtvbjcuervvcvyuz6hl",
