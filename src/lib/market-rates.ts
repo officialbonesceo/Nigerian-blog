@@ -36,7 +36,7 @@ export interface MarketRatesResponse {
   rates: CurrencyRateItem[];
 }
 
-/** Fallback only when every live feed fails (kept near current market). */
+/** Fallback only when every live feed fails — kept near recent market. */
 export const DEFAULT_MARKET_RATES: CurrencyRateItem[] = [
   {
     id: 'usd',
@@ -44,13 +44,13 @@ export const DEFAULT_MARKET_RATES: CurrencyRateItem[] = [
     name: 'US Dollar',
     symbol: '$',
     flag: '🇺🇸',
-    officialBuy: 1325,
-    officialSell: 1332,
-    parallelBuy: 1405,
-    parallelSell: 1425,
-    change24h: -0.15,
+    officialBuy: 1365,
+    officialSell: 1372,
+    parallelBuy: 1440,
+    parallelSell: 1460,
+    change24h: 0,
     unit: '₦/USD',
-    trend: 'down',
+    trend: 'stable',
     searchVolumeRank: 1,
     notes: 'Official interbank / NAFEM-style wire & BDC street index',
   },
@@ -60,13 +60,13 @@ export const DEFAULT_MARKET_RATES: CurrencyRateItem[] = [
     name: 'British Pound',
     symbol: '£',
     flag: '🇬🇧',
-    officialBuy: 1750,
-    officialSell: 1765,
-    parallelBuy: 1850,
-    parallelSell: 1880,
-    change24h: 0.1,
+    officialBuy: 1780,
+    officialSell: 1795,
+    parallelBuy: 1860,
+    parallelSell: 1890,
+    change24h: 0,
     unit: '₦/GBP',
-    trend: 'up',
+    trend: 'stable',
     searchVolumeRank: 2,
     notes: 'UK education, visa & commercial transfers',
   },
@@ -76,13 +76,13 @@ export const DEFAULT_MARKET_RATES: CurrencyRateItem[] = [
     name: 'Euro',
     symbol: '€',
     flag: '🇪🇺',
-    officialBuy: 1480,
-    officialSell: 1495,
-    parallelBuy: 1565,
-    parallelSell: 1590,
-    change24h: -0.1,
+    officialBuy: 1485,
+    officialSell: 1498,
+    parallelBuy: 1560,
+    parallelSell: 1585,
+    change24h: 0,
     unit: '₦/EUR',
-    trend: 'down',
+    trend: 'stable',
     searchVolumeRank: 3,
     notes: 'Schengen settlement & European trade',
   },
@@ -92,13 +92,13 @@ export const DEFAULT_MARKET_RATES: CurrencyRateItem[] = [
     name: 'Canadian Dollar',
     symbol: 'C$',
     flag: '🇨🇦',
-    officialBuy: 925,
-    officialSell: 940,
-    parallelBuy: 990,
-    parallelSell: 1010,
-    change24h: 0.2,
+    officialBuy: 955,
+    officialSell: 968,
+    parallelBuy: 1020,
+    parallelSell: 1045,
+    change24h: 0,
     unit: '₦/CAD',
-    trend: 'up',
+    trend: 'stable',
     searchVolumeRank: 4,
     notes: 'Immigration & study transfers',
   },
@@ -108,11 +108,11 @@ export const DEFAULT_MARKET_RATES: CurrencyRateItem[] = [
     name: 'Tether (P2P Dollar)',
     symbol: '₮',
     flag: '🌐',
-    officialBuy: 1400,
-    officialSell: 1415,
-    parallelBuy: 1405,
-    parallelSell: 1425,
-    change24h: 0.05,
+    officialBuy: 1360,
+    officialSell: 1370,
+    parallelBuy: 1365,
+    parallelSell: 1378,
+    change24h: 0,
     unit: '₦/USDT',
     trend: 'stable',
     searchVolumeRank: 5,
@@ -140,9 +140,9 @@ export const DEFAULT_MARKET_RATES: CurrencyRateItem[] = [
     flag: '✨',
     officialBuy: 128500,
     officialSell: 131200,
-    change24h: 0.5,
+    change24h: 0,
     unit: '₦/Gram',
-    trend: 'up',
+    trend: 'stable',
     searchVolumeRank: 7,
     notes: 'Physical bullion benchmark',
   },
@@ -159,11 +159,12 @@ function round1(n: number): number {
   return Math.round(n * 10) / 10;
 }
 
-async function fetchJson(url: string, timeoutMs = 4000): Promise<any | null> {
+async function fetchJson(url: string, timeoutMs = 5000): Promise<any | null> {
   try {
     const res = await fetch(url, {
-      headers: { Accept: 'application/json', 'User-Agent': '9jaBeacon-Rates/1.0' },
+      headers: { Accept: 'application/json', 'User-Agent': '9jaBeacon-Rates/1.1' },
       signal: AbortSignal.timeout(timeoutMs),
+      cache: 'no-store',
     });
     if (!res.ok) return null;
     return await res.json();
@@ -173,7 +174,8 @@ async function fetchJson(url: string, timeoutMs = 4000): Promise<any | null> {
 }
 
 /**
- * Live multi-source FX verification. Client strip polls /api/market-rates every 45s.
+ * Live multi-source FX verification.
+ * Client strip polls /api/market-rates every ~30s.
  */
 export async function getVerifiedMarketRates(): Promise<MarketRatesResponse> {
   let liveRates = DEFAULT_MARKET_RATES.map((r) => ({ ...r }));
@@ -185,7 +187,6 @@ export async function getVerifiedMarketRates(): Promise<MarketRatesResponse> {
   let cadPerUsd: number | undefined;
   let usdtNgn: number | undefined;
 
-  // Parallel fetches for speed
   const [erApi, exchangerateApi, fawazUsd, fawazUsdt] = await Promise.all([
     fetchJson('https://open.er-api.com/v6/latest/USD'),
     fetchJson('https://api.exchangerate-api.com/v4/latest/USD'),
@@ -226,7 +227,6 @@ export async function getVerifiedMarketRates(): Promise<MarketRatesResponse> {
 
   const ngnRate = median(ngnSamples);
 
-  // Street/BDC parallel typically trades at a premium over interbank wire
   const PARALLEL_BUY_PREMIUM = 75;
   const PARALLEL_SELL_PREMIUM = 95;
 
@@ -286,7 +286,6 @@ export async function getVerifiedMarketRates(): Promise<MarketRatesResponse> {
       return item;
     });
   } else if (typeof usdtNgn === 'number') {
-    // Partial: only USDT live
     liveRates = liveRates.map((item) =>
       item.id === 'usdt'
         ? {
@@ -305,6 +304,7 @@ export async function getVerifiedMarketRates(): Promise<MarketRatesResponse> {
     now.toLocaleTimeString('en-GB', {
       hour: '2-digit',
       minute: '2-digit',
+      second: '2-digit',
       timeZone: 'Africa/Lagos',
     }) + ' WAT';
 
@@ -317,7 +317,7 @@ export async function getVerifiedMarketRates(): Promise<MarketRatesResponse> {
     timestamp: now.toISOString(),
     timestampFormatted: `${now.toISOString().split('T')[0]} at ${timeFormatted}`,
     source: liveSource,
-    updateFrequency: 'Client refresh every 45s · server multi-source median',
+    updateFrequency: 'Client refresh every 30s · server multi-source median · no-store upstream',
     rates: liveRates,
   };
 }
