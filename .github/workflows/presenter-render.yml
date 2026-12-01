@@ -15,7 +15,7 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 120
     env:
       SEED_FILE: ${{ github.event.inputs.seed || 'newsdesk/seeds/ci_fast_executive.json' }}
     steps:
@@ -33,7 +33,11 @@ jobs:
 
           BLENDER_PY=$(blender --background --python-expr "import sys; print(sys.executable)" 2>/dev/null | tail -1 || true)
           if [ -n "$BLENDER_PY" ] && [ -x "$BLENDER_PY" ]; then
-            "$BLENDER_PY" -m pip install --user numpy 2>/dev/null || true
+            "$BLENDER_PY" -m ensurepip --upgrade 2>/dev/null || true
+            "$BLENDER_PY" -m pip install --upgrade numpy 2>/dev/null \
+              || "$BLENDER_PY" -m pip install --user numpy 2>/dev/null \
+              || true
+            "$BLENDER_PY" -c "import numpy; print('blender-numpy', numpy.__version__)" 2>/dev/null || echo "WARN blender numpy still missing"
           fi
 
           RH_VER=1.13.0

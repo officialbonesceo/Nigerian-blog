@@ -27,12 +27,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Blender + FFmpeg + Edge TTS
+      - name: Install Blender + FFmpeg + Edge TTS + numpy
         run: |
           sudo apt-get update
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y blender ffmpeg fonts-dejavu-core libegl1 libgl1 libxrender1 libxi6 libxkbcommon0
-          python3 -m pip install --user --upgrade edge-tts
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            blender ffmpeg fonts-dejavu-core python3-numpy \
+            libegl1 libgl1 libxrender1 libxi6 libxkbcommon0
+          python3 -m pip install --user --upgrade edge-tts numpy
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+          # Blender ships its own Python — GLTF import needs numpy there
+          BLENDER_PY=$(blender --background --python-expr "import sys; print(sys.executable)" 2>/dev/null | tail -1 || true)
+          if [ -n "$BLENDER_PY" ] && [ -x "$BLENDER_PY" ]; then
+            "$BLENDER_PY" -m ensurepip --upgrade 2>/dev/null || true
+            "$BLENDER_PY" -m pip install --upgrade numpy 2>/dev/null \
+              || "$BLENDER_PY" -m pip install --user numpy 2>/dev/null \
+              || true
+            "$BLENDER_PY" -c "import numpy; print('blender-numpy', numpy.__version__)" 2>/dev/null || echo "WARN blender numpy still missing"
+          fi
           blender --version | head -1
 
       - name: Validate seed + character + environment
@@ -47,6 +59,7 @@ jobs:
       - name: Render silent desk scene
         run: |
           mkdir -p output/newsdesk
+          export PYTHONPATH="$(python3 -c 'import numpy,os; print(os.path.dirname(os.path.dirname(numpy.__file__)))'):${PYTHONPATH:-}"
           blender --background --factory-startup --python newsdesk/blender/render_newsdesk.py -- \
             --seed "$SEED_FILE" \
             --output output/newsdesk/scene-silent.mp4
@@ -73,6 +86,7 @@ jobs:
 
       - name: Assemble final MP4
         run: |
+          test -f output/newsdesk/scene-silent.mp4 || { echo "no scene video"; ls -la output/newsdesk/; exit 1; }
           ffmpeg -y -i output/newsdesk/scene-silent.mp4 -i output/newsdesk/narration.mp3 \
             -vf "subtitles=output/newsdesk/captions.srt:force_style='FontName=DejaVu Sans,FontSize=14,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=40'" \
             -map 0:v:0 -map 1:a:0 -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p \

@@ -3,8 +3,8 @@
     "fps": 10,
     "width": 960,
     "height": 540,
-    "duration_seconds": 45,
-    "title": "9jaBeacon Desk — 45s broadcast"
+    "duration_seconds": 12,
+    "title": "9jaBeacon Desk — 12s live check"
   },
   "character": "newsdesk/characters/female_executive.json",
   "desk_glb": "assets/presenter/Newsdesk.glb",
@@ -16,8 +16,6 @@
     "items": [
       "Skills over certificates — Minister Alausa",
       "Naira market watch: traders eye week-end close",
-      "Power grid: more states report improved supply",
-      "Education reform: focus on competence not paper",
       "9jabeacon.name.ng · NEWS · BUSINESS · FINANCE"
     ]
   },
@@ -27,10 +25,10 @@
   },
   "boards": [],
   "animation_plan": [
-    { "name": "Sit idle (chair)", "start": 0.0, "end": 45.0 }
+    { "name": "Sit idle (chair)", "start": 0.0, "end": 12.0 }
   ],
   "narration": {
-    "text": "Good evening from the 9jaBeacon desk. Education Minister Tunji Alausa says Nigeria needs competent workers, not just paper certificates. He argues that skills and practical training must lead our schools and workplaces. Across the states, more young people are asking for hands-on programmes that open real jobs. At the currency desk, traders are watching the naira into the weekend. On power, several states report steadier supply after recent grid repairs. We will keep following the policy details and what they mean for families and businesses. This is 9jaBeacon — news, business, and finance. Stay with us.",
+    "text": "Good evening from the 9jaBeacon desk. Education Minister Tunji Alausa says Nigeria needs skilled workers, not only paper certificates. At the currency desk, traders watch the naira. This is 9jaBeacon — news, business, and finance.",
     "voice": "en-NG-EzinneNeural"
   },
   "lipsync": true,
