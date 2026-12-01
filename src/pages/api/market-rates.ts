@@ -4,8 +4,8 @@ import { getVerifiedMarketRates } from '../../lib/market-rates';
 export const prerender = false;
 
 /**
- * Live FX JSON. Short cache so Google can re-crawl often while clients stay fresh.
- * HTML page /market-rates is the indexable surface; this API powers the live UI.
+ * Live FX JSON — short cache for Naira desk.
+ * HTML /market-rates is the indexable surface; this API powers the live UI.
  */
 export const GET: APIRoute = async () => {
   try {
@@ -14,9 +14,10 @@ export const GET: APIRoute = async () => {
       status: 200,
       headers: {
         'Content-Type': 'application/json',
-        // 60s browser / 120s edge — fresh enough for rates, stable enough for crawlers
-        'Cache-Control': 'public, max-age=60, s-maxage=120, stale-while-revalidate=300',
-        'CDN-Cache-Control': 'public, max-age=120',
+        // Fresh for Naira: 15s browser, 30s edge
+        'Cache-Control': 'public, max-age=15, s-maxage=30, stale-while-revalidate=60',
+        'CDN-Cache-Control': 'public, max-age=30',
+        'Access-Control-Allow-Origin': '*',
       },
     });
   } catch (err: any) {
