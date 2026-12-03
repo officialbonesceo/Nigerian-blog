@@ -1,19 +1,21 @@
-name: Daily Desk (strict 1–2/day)
+name: Daily Desk (category-balanced)
 
-# NEW engine — old content-delivery stays paused.
+# Controlled engine — old mass content-delivery stays paused.
 on:
   workflow_dispatch:
     inputs:
       max_articles:
-        description: "Max articles this run (1 or 2)"
+        description: "Max articles this run (1–4; use 4 to fill categories)"
         required: true
-        default: "1"
+        default: "2"
         type: choice
         options:
           - "1"
           - "2"
+          - "3"
+          - "4"
   schedule:
-    # 08:00 WAT = 07:00 UTC — one run per day, default max 1
+    # 08:00 WAT = 07:00 UTC — one run per day, default max 2
     - cron: '0 7 * * *'
 
 concurrency:
@@ -25,7 +27,7 @@ permissions:
 
 jobs:
   publish:
-    name: Strict daily desk
+    name: Category-balanced daily desk
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -36,9 +38,9 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Run daily desk (max 1–2)
+      - name: Run daily desk
         env:
-          MAX_ARTICLES: ${{ github.event.inputs.max_articles || '1' }}
+          MAX_ARTICLES: ${{ github.event.inputs.max_articles || '2' }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_D1_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
           CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
