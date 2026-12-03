@@ -1,10 +1,8 @@
 {
-  "date": "2026-12-02",
-  "follows": [
-    "did:plc:uw4y3iphw7c773tdgxjlvk5l"
-  ],
+  "date": "2026-12-03",
+  "follows": [],
   "likes": [
-    "at://did:plc:7eubwx2ygg7su5scnd5kfevt/app.bsky.feed.post/3n3p43yhb7m2b"
+    "at://did:plc:btkt6feqvyep7pe6c7lqrlcb/app.bsky.feed.post/3n3qxbx6poi2a"
   ],
   "followedEver": [
     "did:plc:yvu2cdtvbjcuervvcvyuz6hl",
