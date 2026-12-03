@@ -1,26 +1,29 @@
 #!/usr/bin/env python3
-"""CI patch: sink desk props + wire political stock screen images."""
+"""CI patch: ground props, seat character, political screens, hide clipped side text."""
 from pathlib import Path
 
 p = Path("newsdesk/blender/render_newsdesk.py")
 t = p.read_text()
 
-# 1) Sink props onto real desk surface (not bbox logo top)
+# 1) Desk surface ~48% of mesh height (logo/panel top is higher)
 t = t.replace(
     "top_z = dmaxs.z - 0.005",
-    "top_z = dmins.z + (dmaxs.z - dmins.z) * 0.58",
+    "top_z = dmins.z + (dmaxs.z - dmins.z) * 0.48",
 )
-for a, b in (
-    ("top_z + 0.008", "top_z + 0.002"),
-    ("top_z + 0.005", "top_z + 0.001"),
-    ("top_z + 0.012", "top_z + 0.004"),
-    ("top_z + 0.032", "top_z + 0.020"),
-    ("top_z + 0.003", "top_z + 0.0005"),
-    ("top_z + 0.01", "top_z + 0.004"),
-):
+# Sink every prop barely into the surface so nothing hovers
+repls = [
+    ("top_z + 0.008", "top_z + 0.001"),
+    ("top_z + 0.005", "top_z + 0.0005"),
+    ("top_z + 0.012", "top_z + 0.002"),
+    ("top_z + 0.032", "top_z + 0.018"),
+    ("top_z + 0.003", "top_z"),
+    ("top_z + 0.01", "top_z + 0.003"),
+    ("top_z + 0.09", "top_z + 0.07"),
+]
+for a, b in repls:
     t = t.replace(a, b)
 
-# 2) Parent props to desk — needle has NO leading spaces; inject matches function-body indent
+# 2) Parent props to desk after placement
 needle = 'print("DESK_PROPS_OK", "top_z", round(top_z, 3), flush=True)'
 inject = (
     "for _nm in ("
@@ -34,6 +37,10 @@ inject = (
     "            mw = o.matrix_world.copy()\n"
     "            o.parent = desk_root\n"
     "            o.matrix_world = mw\n"
+    "            bpy.context.view_layer.update()\n"
+    "            loc = o.matrix_world.translation.copy()\n"
+    "            if loc.z > top_z + 0.03 and 'LID' not in _nm and 'SCR' not in _nm:\n"
+    "                o.location.z -= (loc.z - top_z - 0.002)\n"
     "        except Exception as e:\n"
     '            print("PROP_PARENT_FAIL", _nm, e, flush=True)\n'
     '    print("DESK_PROPS_OK", "top_z", round(top_z, 3), flush=True)'
@@ -41,7 +48,13 @@ inject = (
 if needle in t:
     t = t.replace(needle, inject)
 
-# 3) Image screen helper
+# 3) Character seat lower relative to desk
+t = t.replace(
+    "seat_z = dmins.z + desk_h * 0.34",
+    "seat_z = dmins.z + desk_h * 0.30",
+)
+
+# 4) Image screen helper
 if "def image_screen_mat" not in t:
     helper = (
         "\n"
@@ -71,10 +84,9 @@ if "def image_screen_mat" not in t:
     )
     t = t.replace("def emission_panel", helper + "def emission_panel", 1)
 
-# 4) Wire screens to political stock images
 t = t.replace(
     'm_screen = emission_panel("SCREEN_MAIN", (0.02, 0.28, 0.15), 3.2)',
-    'm_screen = image_screen_mat("SCREEN_MAIN", os.path.join("assets","presenter","screens","back_politics.jpg"), (0.03,0.22,0.12), 2.2)',
+    'm_screen = image_screen_mat("SCREEN_MAIN", os.path.join("assets","presenter","screens","back_politics.jpg"), (0.03,0.22,0.12), 1.8)',
 )
 old_side = (
     'm_side = emission_panel("SCREEN_SIDE", (0.02, 0.30, 0.16), 3.8)\n'
@@ -82,20 +94,25 @@ old_side = (
     'side_r = cube("SIDE_R", (4.6, 3.2, 2.05), (0.06, 2.4, 2.5), m_side)'
 )
 new_side = (
-    'm_side_l = image_screen_mat("SCREEN_SIDE_L", os.path.join("assets","presenter","screens","side_left_politics.jpg"), (0.04,0.24,0.14), 2.4)\n'
-    'm_side_r = image_screen_mat("SCREEN_SIDE_R", os.path.join("assets","presenter","screens","side_right_politics.jpg"), (0.04,0.24,0.14), 2.4)\n'
+    'm_side_l = image_screen_mat("SCREEN_SIDE_L", os.path.join("assets","presenter","screens","side_left_politics.jpg"), (0.04,0.24,0.14), 2.0)\n'
+    'm_side_r = image_screen_mat("SCREEN_SIDE_R", os.path.join("assets","presenter","screens","side_right_politics.jpg"), (0.04,0.24,0.14), 2.0)\n'
     'side_l = cube("SIDE_L", (-4.6, 3.2, 2.05), (0.06, 2.4, 2.5), m_side_l)\n'
     'side_r = cube("SIDE_R", (4.6, 3.2, 2.05), (0.06, 2.4, 2.5), m_side_r)'
 )
 if old_side in t:
     t = t.replace(old_side, new_side)
-else:
-    print("WARN side block pattern not exact")
 
-t = t.replace("tx.data.size = 0.55", "tx.data.size = 0.28")
-t = t.replace('tx.data.body = "9jaBeacon"', 'tx.data.body = "9jaBeacon  ·  POLITICS"')
+# 5) Disable large side text that clips as "ATION"/"LIV"
+t = t.replace(
+    'add_side_text("SIDE_L_TXT", left_lines, -4.45, 2.95, 2.4, 8)\n'
+    'add_side_text("SIDE_R_TXT", right_lines, 4.45, 2.95, 2.4, -8)\n'
+    'print("SIDE_SCREENS_OK", left_lines[:2], right_lines[:2], flush=True)',
+    'print("SIDE_TEXT_DISABLED_CLIP", left_lines[:2], right_lines[:2], flush=True)\n'
+    'print("SIDE_SCREENS_OK", left_lines[:2], right_lines[:2], flush=True)',
+)
 
-# Sanity: patched file must parse as Python
+t = t.replace("tx.data.size = 0.55", "tx.data.size = 0.42")
+
 try:
     compile(t, str(p), "exec")
     print("PATCH_COMPILE_OK")
