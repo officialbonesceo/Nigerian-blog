@@ -4,19 +4,19 @@
     "width": 960,
     "height": 540,
     "duration_seconds": 12,
-    "title": "9jaBeacon Desk — politics plates + grounded props"
+    "title": "9jaBeacon Desk — grounded props + short VO"
   },
   "character": "newsdesk/characters/female_executive.json",
   "desk_glb": "assets/presenter/Newsdesk.glb",
   "environment": "newsdesk/environments/studio_broadcast_v2.json",
-  "headline": "Skills over certificates — Minister Alausa",
+  "headline": "Skills over certificates — Alausa",
   "ticker": {
     "site": "9jabeacon.name.ng",
-    "socials": "@9jaBeacon · Bluesky · X",
+    "socials": "@9jaBeacon",
     "items": [
       "Skills over certificates — Minister Alausa",
-      "Naira market watch: traders eye week-end close",
-      "9jabeacon.name.ng · NEWS · BUSINESS · FINANCE"
+      "Naira: traders watch weekend close",
+      "9jabeacon.name.ng"
     ]
   },
   "side_screens": {
@@ -28,9 +28,9 @@
     { "name": "Sit idle (chair)", "start": 0.0, "end": 12.0 }
   ],
   "narration": {
-    "text": "Good evening from the 9jaBeacon desk. Education Minister Tunji Alausa says Nigeria needs skilled workers, not only paper certificates. Traders are watching the naira into the weekend. This is 9jaBeacon.",
+    "text": "From the 9jaBeacon desk: Minister Alausa says Nigeria needs skilled workers, not only certificates. Traders are watching the naira. This is 9jaBeacon.",
     "voice": "en-NG-EzinneNeural"
   },
   "lipsync": true,
-  "article_slug": "skills-over-certificates-minister-alausa-advocates-for-competent-workfor-c02e"
+  "article_slug": "skills-over-certificates-alausa"
 }
