@@ -1,6 +1,5 @@
 name: Presenter Render
 
-# 3D presenter + desk + TTS + lipsync + Blender + screen-locked ticker. Manual dispatch only.
 on:
   workflow_dispatch:
     inputs:
@@ -28,83 +27,131 @@ jobs:
             blender ffmpeg fonts-dejavu-core python3-numpy \
             libegl1 libgl1 libxrender1 libxi6 libxkbcommon0 \
             wget unzip
-          python3 -m pip install --user --upgrade edge-tts numpy
+          python3 -m pip install --user --upgrade edge-tts numpy Pillow
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-
           BLENDER_PY=$(blender --background --python-expr "import sys; print(sys.executable)" 2>/dev/null | tail -1 || true)
           if [ -n "$BLENDER_PY" ] && [ -x "$BLENDER_PY" ]; then
             "$BLENDER_PY" -m ensurepip --upgrade 2>/dev/null || true
-            "$BLENDER_PY" -m pip install --upgrade numpy 2>/dev/null \
-              || "$BLENDER_PY" -m pip install --user numpy 2>/dev/null \
-              || true
-            "$BLENDER_PY" -c "import numpy; print('blender-numpy', numpy.__version__)" 2>/dev/null || echo "WARN blender numpy still missing"
+            "$BLENDER_PY" -m pip install --upgrade numpy 2>/dev/null || true
           fi
-
           RH_VER=1.13.0
           wget -q "https://github.com/DanielSWolf/rhubarb-lip-sync/releases/download/v${RH_VER}/Rhubarb-Lip-Sync-${RH_VER}-Linux.zip" -O /tmp/rhubarb.zip
           sudo unzip -o /tmp/rhubarb.zip -d /opt/rhubarb
           RH_DIR=$(find /opt/rhubarb -maxdepth 2 -type d -name "Rhubarb*" | head -1)
           sudo ln -sf "$RH_DIR/rhubarb" /usr/local/bin/rhubarb
-          rhubarb --version || true
           blender --version | head -1
+
+      - name: Restore + patch Blender script (grounded props + image screens)
+        run: |
+          # Known-good base before placeholder accident
+          curl -fsSL -o newsdesk/blender/render_newsdesk.py \
+            "https://raw.githubusercontent.com/officialbonesceo/Nigerian-blog/9285ae3a448cc736b0dc4a24610181c39e0b5352/newsdesk/blender/render_newsdesk.py"
+          python3 <<'PY'
+          from pathlib import Path
+          p = Path("newsdesk/blender/render_newsdesk.py")
+          t = p.read_text()
+          # Sink props: use mid-upper surface fraction instead of bbox max
+          t = t.replace(
+              "top_z = dmaxs.z - 0.005",
+              "top_z = dmins.z + (dmaxs.z - dmins.z) * 0.58",
+          )
+          t = t.replace("top_z + 0.008", "top_z + 0.002")
+          t = t.replace("top_z + 0.005", "top_z + 0.001")
+          t = t.replace("top_z + 0.012", "top_z + 0.004")
+          t = t.replace("top_z + 0.032", "top_z + 0.020")
+          t = t.replace("top_z + 0.003", "top_z + 0.0005")
+          t = t.replace("top_z + 0.01", "top_z + 0.004")
+          # Parent props to desk after creation
+          needle = 'print("DESK_PROPS_OK", "top_z", round(top_z, 3), flush=True)'
+          inject = '''
+    for _nm in ("PROP_LAPTOP_BASE","PROP_LAPTOP_LID","PROP_LAPTOP_SCR","PROP_TABLET","PROP_TABLET_SCR","PROP_BOOK1","PROP_BOOK2","PROP_PAD"):
+        o = bpy.data.objects.get(_nm)
+        if o is None: continue
+        try:
+            mw = o.matrix_world.copy(); o.parent = desk_root; o.matrix_world = mw
+        except Exception as e:
+            print("PROP_PARENT_FAIL", _nm, e, flush=True)
+    print("DESK_PROPS_OK", "top_z", round(top_z, 3), flush=True)'''
+          if needle in t:
+              t = t.replace(needle, inject)
+          # Image texture helper for political stock plates
+          if "def image_screen_mat" not in t:
+              helper = '''
+def image_screen_mat(name, image_path, fallback_color=(0.02, 0.28, 0.15), strength=2.0):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs[1].default_value = strength
+    if image_path and os.path.isfile(image_path):
+        try:
+            img = bpy.data.images.load(os.path.abspath(image_path))
+            tex = nt.nodes.new("ShaderNodeTexImage")
+            tex.image = img
+            nt.links.new(tex.outputs[0], em.inputs[0])
+            print("SCREEN_IMG", name, image_path, flush=True)
+        except Exception as e:
+            print("SCREEN_IMG_FAIL", name, e, flush=True)
+            em.inputs[0].default_value = (*fallback_color, 1)
+    else:
+        em.inputs[0].default_value = (*fallback_color, 1)
+    nt.links.new(em.outputs[0], out.inputs[0])
+    return m
+
+'''
+              t = t.replace("def emission_panel", helper + "def emission_panel", 1)
+          # Swap main + side screens to image mats
+          t = t.replace(
+              'm_screen = emission_panel("SCREEN_MAIN", (0.02, 0.28, 0.15), 3.2)',
+              'm_screen = image_screen_mat("SCREEN_MAIN", os.path.join("assets","presenter","screens","back_politics.jpg"), (0.03,0.22,0.12), 2.2)',
+          )
+          t = t.replace(
+              'm_side = emission_panel("SCREEN_SIDE", (0.02, 0.30, 0.16), 3.8)\nside_l = cube("SIDE_L", (-4.6, 3.2, 2.05), (0.06, 2.4, 2.5), m_side)\nside_r = cube("SIDE_R", (4.6, 3.2, 2.05), (0.06, 2.4, 2.5), m_side)',
+              'm_side_l = image_screen_mat("SCREEN_SIDE_L", os.path.join("assets","presenter","screens","side_left_politics.jpg"), (0.04,0.24,0.14), 2.4)\nm_side_r = image_screen_mat("SCREEN_SIDE_R", os.path.join("assets","presenter","screens","side_right_politics.jpg"), (0.04,0.24,0.14), 2.4)\nside_l = cube("SIDE_L", (-4.6, 3.2, 2.05), (0.06, 2.4, 2.5), m_side_l)\nside_r = cube("SIDE_R", (4.6, 3.2, 2.05), (0.06, 2.4, 2.5), m_side_r)',
+          )
+          t = t.replace('tx.data.size = 0.55', 'tx.data.size = 0.28')
+          t = t.replace('tx.data.body = "9jaBeacon"', 'tx.data.body = "9jaBeacon  ·  POLITICS"')
+          p.write_text(t)
+          print("SCRIPT_PATCHED", p.stat().st_size)
+          PY
 
       - name: Download free political screen plates (Wikimedia Commons)
         run: |
           mkdir -p assets/presenter/screens
-          UA="Mozilla/5.0 (compatible; 9jaBeacon/1.0; +https://9jabeacon.name.ng)"
+          UA="Mozilla/5.0 (compatible; 9jaBeacon/1.0)"
           curl -fsSL -A "$UA" -o assets/presenter/screens/back_politics.jpg \
-            "https://upload.wikimedia.org/wikipedia/commons/6/68/National_Assembly_of_Nigeria.jpg" \
-            || true
+            "https://upload.wikimedia.org/wikipedia/commons/6/68/National_Assembly_of_Nigeria.jpg" || true
           curl -fsSL -A "$UA" -o assets/presenter/screens/side_left_politics.jpg \
-            "https://upload.wikimedia.org/wikipedia/commons/d/d3/National_Assembly_Complex%2C_Abuja.jpg" \
-            || true
+            "https://upload.wikimedia.org/wikipedia/commons/d/d3/National_Assembly_Complex%2C_Abuja.jpg" || true
           curl -fsSL -A "$UA" -o assets/presenter/screens/side_right_politics.jpg \
-            "https://upload.wikimedia.org/wikipedia/commons/e/e4/The_National_Assembly_Globe.jpg" \
-            || true
-          python3 <<'PY'
+            "https://upload.wikimedia.org/wikipedia/commons/e/e4/The_National_Assembly_Globe.jpg" || true
+          python3 -c "
           from pathlib import Path
-          try:
-              from PIL import Image
-          except ImportError:
-              import subprocess, sys
-              subprocess.check_call([sys.executable, "-m", "pip", "install", "--user", "Pillow"])
-              from PIL import Image
-          root = Path("assets/presenter/screens")
-          root.mkdir(parents=True, exist_ok=True)
-          ok = 0
-          for name, maxw in (
-              ("back_politics.jpg", 1280),
-              ("side_left_politics.jpg", 900),
-              ("side_right_politics.jpg", 900),
-          ):
-              p = root / name
-              try:
-                  im = Image.open(p).convert("RGB")
-                  w, h = im.size
-                  if w > maxw:
-                      im = im.resize((maxw, int(h * maxw / w)), Image.Resampling.LANCZOS)
-                  im.save(p, quality=88, optimize=True)
-                  print("SCREEN_OK", name, im.size)
-                  ok += 1
-              except Exception as e:
-                  print("SCREEN_BAD", name, e)
-                  im = Image.new("RGB", (maxw, int(maxw * 0.66)), (0, 86, 46))
-                  im.save(p, quality=85)
-          print("SCREENS_READY", ok)
-          PY
+          from PIL import Image
+          root=Path('assets/presenter/screens'); root.mkdir(parents=True, exist_ok=True)
+          for name,maxw in [('back_politics.jpg',1280),('side_left_politics.jpg',900),('side_right_politics.jpg',900)]:
+            p=root/name
+            try:
+              im=Image.open(p).convert('RGB')
+              w,h=im.size
+              if w>maxw: im=im.resize((maxw,int(h*maxw/w)))
+              im.save(p, quality=88)
+              print('SCREEN_OK', name, im.size)
+            except Exception as e:
+              print('SCREEN_BAD', name, e)
+              Image.new('RGB',(maxw,int(maxw*0.66)),(0,86,46)).save(p)
+          "
           ls -la assets/presenter/screens/
 
       - name: Validate seed + models
         run: |
           python3 -m json.tool "$SEED_FILE" > /tmp/seed.json
           CHAR=$(python3 -c "import json; print(json.load(open('/tmp/seed.json'))['character'])")
-          python3 -m json.tool "$CHAR" > /dev/null
           GLB=$(python3 -c "import json; print(json.load(open('$CHAR')).get('model_glb',''))")
-          DESK=$(python3 -c "import json; print(json.load(open('/tmp/seed.json')).get('desk_glb','assets/presenter/Newsdesk.glb'))")
-          FRAMES=$(python3 -c "import json; p=json.load(open('/tmp/seed.json'))['project']; print(int(p.get('fps',10)*float(p.get('duration_seconds',4))))")
-          echo "OK seed=$SEED_FILE frames≈$FRAMES"
           test -f "$GLB" || { echo "Character GLB missing"; exit 1; }
-          test -f "$DESK" || echo "Desk GLB optional missing"
 
       - name: Generate narration
         run: |
@@ -114,27 +161,20 @@ jobs:
           nar = seed.get("narration", {})
           text = nar.get("text") or seed.get("headline", "News desk update.")
           voice = nar.get("voice", "en-NG-EzinneNeural")
-          out = pathlib.Path("output/newsdesk")
-          out.mkdir(parents=True, exist_ok=True)
-          mp3 = out / "narration.mp3"
-          wav = out / "narration.wav"
+          out = pathlib.Path("output/newsdesk"); out.mkdir(parents=True, exist_ok=True)
+          mp3, wav = out / "narration.mp3", out / "narration.wav"
           async def main():
               import edge_tts
               await edge_tts.Communicate(text, voice).save(str(mp3))
           asyncio.run(main())
-          subprocess.check_call([
-              "ffmpeg", "-y", "-i", str(mp3),
-              "-acodec", "pcm_s16le", "-ar", "16000", "-ac", "1",
-              str(wav)
-          ])
+          subprocess.check_call(["ffmpeg","-y","-i",str(mp3),"-acodec","pcm_s16le","-ar","16000","-ac","1",str(wav)])
           print("narration ok", voice)
           PY
 
       - name: Lipsync
         run: |
           mkdir -p output/newsdesk
-          rhubarb -f json -o output/newsdesk/mouth.json \
-            -r phonetic output/newsdesk/narration.wav \
+          rhubarb -f json -o output/newsdesk/mouth.json -r phonetic output/newsdesk/narration.wav \
             || rhubarb -f json -o output/newsdesk/mouth.json output/newsdesk/narration.wav
 
       - name: Blender render
@@ -155,49 +195,35 @@ jobs:
           python3 <<'PY'
           import json, os, subprocess, pathlib
           seed = json.load(open(os.environ["SEED_FILE"]))
-          tick = seed.get("ticker")
+          tick = seed.get("ticker") or {}
           if isinstance(tick, str):
-              items = [tick]
-              site = "9jabeacon.name.ng"
-              socials = "@9jaBeacon"
+              items, site, socials = [tick], "9jabeacon.name.ng", "@9jaBeacon"
           else:
-              tick = tick or {}
               items = tick.get("items") or [seed.get("headline") or "9jaBeacon News"]
               site = tick.get("site") or "9jabeacon.name.ng"
               socials = tick.get("socials") or "@9jaBeacon"
           scroll = "   ·   ".join([str(x) for x in items] + [site, socials, "NEWS · BUSINESS · FINANCE"])
           def esc(s):
-              return (s.replace("\\", "\\\\")
-                       .replace(":", "\\:")
-                       .replace("'", "\\'")
-                       .replace("%", "%%"))
-          scroll_e = esc(scroll)
-          brand_e = esc("9jaBeacon")
+              return s.replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'").replace("%", "%%")
+          scroll_e, brand_e = esc(scroll), esc("9jaBeacon")
           font = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
           font2 = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
           vf = (
               f"drawbox=y=ih-56:color=0x06140e@0.92:width=iw:height=56:t=fill,"
               f"drawbox=y=ih-56:color=0xd01020@1:width=iw:height=3:t=fill,"
               f"drawbox=x=0:y=ih-53:color=0x0d7a3e@1:width=118:height=53:t=fill,"
-              f"drawtext=fontfile={font}:text='{brand_e}':fontsize=15:fontcolor=white:"
-              f"x=10:y=h-36,"
-              f"drawtext=fontfile={font2}:text='{scroll_e}':fontsize=16:fontcolor=0xe8ffe8:"
-              f"x=w-mod(t*90\\,w+tw):y=h-34"
+              f"drawtext=fontfile={font}:text='{brand_e}':fontsize=15:fontcolor=white:x=10:y=h-36,"
+              f"drawtext=fontfile={font2}:text='{scroll_e}':fontsize=16:fontcolor=0xe8ffe8:x=w-mod(t*90\\,w+tw):y=h-34"
           )
           pathlib.Path("output/newsdesk").mkdir(parents=True, exist_ok=True)
-          cmd = [
-              "ffmpeg", "-y",
-              "-i", "output/newsdesk/scene-silent.mp4",
-              "-i", "output/newsdesk/narration.mp3",
-              "-filter_complex", f"[0:v]{vf}[v]",
-              "-map", "[v]", "-map", "1:a:0",
-              "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
-              "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart",
+          subprocess.check_call([
+              "ffmpeg","-y","-i","output/newsdesk/scene-silent.mp4","-i","output/newsdesk/narration.mp3",
+              "-filter_complex",f"[0:v]{vf}[v]","-map","[v]","-map","1:a:0",
+              "-c:v","libx264","-preset","veryfast","-crf","20","-pix_fmt","yuv420p",
+              "-c:a","aac","-b:a","128k","-shortest","-movflags","+faststart",
               "output/newsdesk/presenter-render.mp4",
-          ]
-          print("TICKER_SCROLL", scroll[:120], flush=True)
-          subprocess.check_call(cmd)
-          print("ASSEMBLE_OK", flush=True)
+          ])
+          print("ASSEMBLE_OK")
           PY
 
       - name: Upload artifact
