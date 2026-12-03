@@ -57,24 +57,24 @@ jobs:
             "https://upload.wikimedia.org/wikipedia/commons/d/d3/National_Assembly_Complex%2C_Abuja.jpg" || true
           curl -fsSL -A "$UA" -o assets/presenter/screens/side_right_politics.jpg \
             "https://upload.wikimedia.org/wikipedia/commons/e/e4/The_National_Assembly_Globe.jpg" || true
-          python3 -c "
+          python3 <<'PY'
           from pathlib import Path
           from PIL import Image
-          root = Path('assets/presenter/screens')
+          root = Path("assets/presenter/screens")
           root.mkdir(parents=True, exist_ok=True)
-          for name, maxw in [('back_politics.jpg',1280),('side_left_politics.jpg',900),('side_right_politics.jpg',900)]:
+          for name, maxw in [("back_politics.jpg", 1280), ("side_left_politics.jpg", 900), ("side_right_politics.jpg", 900)]:
               p = root / name
               try:
-                  im = Image.open(p).convert('RGB')
+                  im = Image.open(p).convert("RGB")
                   w, h = im.size
                   if w > maxw:
-                      im = im.resize((maxw, int(h * maxw / w))
+                      im = im.resize((maxw, int(h * maxw / w)))
                   im.save(p, quality=88)
-                  print('SCREEN_OK', name, im.size)
+                  print("SCREEN_OK", name, im.size)
               except Exception as e:
-                  print('SCREEN_BAD', name, e)
-                  Image.new('RGB', (maxw, int(maxw * 0.66)), (0, 86, 46)).save(p)
-          "
+                  print("SCREEN_BAD", name, e)
+                  Image.new("RGB", (maxw, int(maxw * 0.66)), (0, 86, 46)).save(p)
+          PY
           ls -la assets/presenter/screens/
 
       - name: Validate seed and models
@@ -88,7 +88,7 @@ jobs:
         run: |
           python3 <<'PY'
           import json, asyncio, os, pathlib, subprocess
-          seed = json.load(open(os.environ["SEED_FILE"])
+          seed = json.load(open(os.environ["SEED_FILE"]))
           nar = seed.get("narration", {})
           text = nar.get("text") or seed.get("headline", "News desk update.")
           voice = nar.get("voice", "en-NG-EzinneNeural")
