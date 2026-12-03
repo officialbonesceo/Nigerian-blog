@@ -20,10 +20,10 @@ for a, b in (
 ):
     t = t.replace(a, b)
 
-# 2) Parent props to desk after creation
+# 2) Parent props to desk — needle has NO leading spaces; inject matches function-body indent
 needle = 'print("DESK_PROPS_OK", "top_z", round(top_z, 3), flush=True)'
 inject = (
-    "    for _nm in ("
+    "for _nm in ("
     '"PROP_LAPTOP_BASE","PROP_LAPTOP_LID","PROP_LAPTOP_SCR",'
     '"PROP_TABLET","PROP_TABLET_SCR","PROP_BOOK1","PROP_BOOK2","PROP_PAD"'
     "):\n"
@@ -43,32 +43,32 @@ if needle in t:
 
 # 3) Image screen helper
 if "def image_screen_mat" not in t:
-    helper = '''
-def image_screen_mat(name, image_path, fallback_color=(0.02, 0.28, 0.15), strength=2.0):
-    m = bpy.data.materials.new(name)
-    m.use_nodes = True
-    nt = m.node_tree
-    for n in list(nt.nodes):
-        nt.nodes.remove(n)
-    out = nt.nodes.new("ShaderNodeOutputMaterial")
-    em = nt.nodes.new("ShaderNodeEmission")
-    em.inputs[1].default_value = strength
-    if image_path and os.path.isfile(image_path):
-        try:
-            img = bpy.data.images.load(os.path.abspath(image_path))
-            tex = nt.nodes.new("ShaderNodeTexImage")
-            tex.image = img
-            nt.links.new(tex.outputs[0], em.inputs[0])
-            print("SCREEN_IMG", name, image_path, flush=True)
-        except Exception as e:
-            print("SCREEN_IMG_FAIL", name, e, flush=True)
-            em.inputs[0].default_value = (*fallback_color, 1)
-    else:
-        em.inputs[0].default_value = (*fallback_color, 1)
-    nt.links.new(em.outputs[0], out.inputs[0])
-    return m
-
-'''
+    helper = (
+        "\n"
+        "def image_screen_mat(name, image_path, fallback_color=(0.02, 0.28, 0.15), strength=2.0):\n"
+        "    m = bpy.data.materials.new(name)\n"
+        "    m.use_nodes = True\n"
+        "    nt = m.node_tree\n"
+        "    for n in list(nt.nodes):\n"
+        "        nt.nodes.remove(n)\n"
+        "    out = nt.nodes.new(\"ShaderNodeOutputMaterial\")\n"
+        "    em = nt.nodes.new(\"ShaderNodeEmission\")\n"
+        "    em.inputs[1].default_value = strength\n"
+        "    if image_path and os.path.isfile(image_path):\n"
+        "        try:\n"
+        "            img = bpy.data.images.load(os.path.abspath(image_path))\n"
+        "            tex = nt.nodes.new(\"ShaderNodeTexImage\")\n"
+        "            tex.image = img\n"
+        "            nt.links.new(tex.outputs[0], em.inputs[0])\n"
+        '            print("SCREEN_IMG", name, image_path, flush=True)\n'
+        "        except Exception as e:\n"
+        '            print("SCREEN_IMG_FAIL", name, e, flush=True)\n'
+        "            em.inputs[0].default_value = (*fallback_color, 1)\n"
+        "    else:\n"
+        "        em.inputs[0].default_value = (*fallback_color, 1)\n"
+        "    nt.links.new(em.outputs[0], out.inputs[0])\n"
+        "    return m\n\n"
+    )
     t = t.replace("def emission_panel", helper + "def emission_panel", 1)
 
 # 4) Wire screens to political stock images
@@ -90,10 +90,18 @@ new_side = (
 if old_side in t:
     t = t.replace(old_side, new_side)
 else:
-    print("WARN side block pattern not exact — screens may stay emission")
+    print("WARN side block pattern not exact")
 
 t = t.replace("tx.data.size = 0.55", "tx.data.size = 0.28")
 t = t.replace('tx.data.body = "9jaBeacon"', 'tx.data.body = "9jaBeacon  ·  POLITICS"')
+
+# Sanity: patched file must parse as Python
+try:
+    compile(t, str(p), "exec")
+    print("PATCH_COMPILE_OK")
+except SyntaxError as e:
+    print("PATCH_COMPILE_FAIL", e)
+    raise
 
 p.write_text(t)
 print("SCRIPT_PATCHED", p.stat().st_size)
