@@ -14,6 +14,7 @@ const { title, summary = '', readingTimeMinutes = 3 } = Astro.props;
   data-audio-player
   data-article-title={title}
   data-article-summary={summary}
+  data-client-tts="forced"
 >
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div class="flex items-center gap-3.5 min-w-0">
@@ -283,9 +284,22 @@ const { title, summary = '', readingTimeMinutes = 3 } = Astro.props;
     } else updateUI(false);
   }
 
+  function forceUnlockSpeech() {
+    try {
+      if (!window.speechSynthesis) return;
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0;
+      u.rate = 1;
+      window.speechSynthesis.speak(u);
+      window.speechSynthesis.cancel();
+    } catch (e) {}
+  }
+
   function init() {
     var players = document.querySelectorAll('[data-audio-player]');
     if (!players.length) return;
+    state.hasSpeech = typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
     if (!state.hasSpeech) {
       players.forEach(function (player) {
         var status = player.querySelector('.audio-status-pill');
@@ -304,13 +318,29 @@ const { title, summary = '', readingTimeMinutes = 3 } = Astro.props;
     players.forEach(function (player) {
       if (player.getAttribute('data-wired') === 'true') return;
       player.setAttribute('data-wired', 'true');
+      player.setAttribute('data-client-tts', 'forced');
       var playBtn = player.querySelector('.audio-play-toggle-btn');
       var stopBtn = player.querySelector('.audio-stop-btn');
       var speedBtn = player.querySelector('.audio-speed-btn');
-      if (playBtn) playBtn.addEventListener('click', function (e) { e.preventDefault(); togglePlay(); });
+      function onPlay(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        forceUnlockSpeech();
+        togglePlay();
+      }
+      if (playBtn) {
+        playBtn.addEventListener('click', onPlay, { passive: false });
+        playBtn.addEventListener('touchend', onPlay, { passive: false });
+        playBtn.addEventListener('pointerup', function (e) {
+          if (e.pointerType === 'touch') return;
+          onPlay(e);
+        }, { passive: false });
+      }
       if (stopBtn) stopBtn.addEventListener('click', function (e) { e.preventDefault(); stop(); });
       if (speedBtn) speedBtn.addEventListener('click', function (e) { e.preventDefault(); cycleSpeed(); });
     });
+    document.addEventListener('pointerdown', forceUnlockSpeech, { once: true, passive: true });
+    document.addEventListener('touchstart', forceUnlockSpeech, { once: true, passive: true });
     updateUI(false);
   }
 
@@ -319,5 +349,7 @@ const { title, summary = '', readingTimeMinutes = 3 } = Astro.props;
   document.addEventListener('astro:page-load', init);
   window.addEventListener('beforeunload', stop);
   document.addEventListener('astro:before-swap', stop);
+  setTimeout(init, 300);
+  setTimeout(init, 1200);
 })();
 </script>
