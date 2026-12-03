@@ -43,7 +43,6 @@ const siteUrl = rawSiteUrl.startsWith('http') ? rawSiteUrl : `https://${rawSiteU
 const canonicalUrl = `${siteUrl}/news/${article.slug}`;
 const imageUrl = article.image_url || DEFAULT_FALLBACK_IMAGE_URL;
 
-// Only allow real absolute http(s) source links (blocks href=" rel=" and relative junk)
 function safeExternalUrl(raw: string | null | undefined): string | null {
   const u = String(raw || '').trim();
   if (!u) return null;
@@ -93,19 +92,30 @@ const publishedLabel = new Date(publishedIso).toLocaleDateString('en-NG', {
   timeZone: 'Africa/Lagos',
 });
 
-// Meta description: 120–160 chars; no "verified" marketing language
-function buildMetaDescription(summary: string | undefined, title: string, category: string): string {
-  let base = (summary || title || '').replace(/\s+/g, ' ').trim();
-  if (base.length < 120) {
-    const pad = ` Read this ${category} story on 9jaBeacon, a Nigerian news blog.`;
-    base = (base + pad).replace(/\s+/g, ' ').trim();
+// Meta: unique to this story — never pad with generic marketing
+function buildMetaDescription(summary: string | undefined, title: string): string {
+  let base = (summary || '').replace(/\s+/g, ' ').trim();
+  if (base.length < 80) {
+    const bodyPlain = plainTextArticle.slice(0, 200).trim();
+    base = [title, bodyPlain].filter(Boolean).join('. ').replace(/\s+/g, ' ').trim();
   }
-  if (base.length > 160) {
-    return base.slice(0, 157).trimEnd() + '...';
-  }
+  if (!base) base = String(title || '').trim();
+  base = base
+    .replace(/\b(verified wire|editorial visual desk|9jabeacon newsroom)\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (base.length > 155) return base.slice(0, 152).replace(/\s+\S*$/, '') + '…';
   return base;
 }
-const metaDescription = buildMetaDescription(article.summary, article.title, categoryLabel);
+const metaDescription = buildMetaDescription(article.summary, article.title);
+const pageTitle = article.title.length > 55
+  ? article.title.slice(0, 52).replace(/\s+\S*$/, '') + '…'
+  : article.title;
+const topicKeywords = matchedTopics
+  .slice(0, 6)
+  .map((t: any) => t.name)
+  .filter(Boolean)
+  .join(', ');
 
 const takeawayMatches = [...formattedArticleContent.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3>/gi)]
   .map((m) => m[1].replace(/<[^>]+>/g, '').trim())
@@ -147,31 +157,16 @@ const structuredData = [
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      {
-        '@type': 'ListItem',
-        position: 1,
-        name: 'Home',
-        item: siteUrl,
-      },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name: categoryLabel,
-        item: `${siteUrl}${categoryHref}`,
-      },
-      {
-        '@type': 'ListItem',
-        position: 3,
-        name: article.title,
-        item: canonicalUrl,
-      },
+      { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
+      { '@type': 'ListItem', position: 2, name: categoryLabel, item: `${siteUrl}${categoryHref}` },
+      { '@type': 'ListItem', position: 3, name: article.title, item: canonicalUrl },
     ],
   },
 ];
 ---
 
 <Layout
-  title={`${article.title} - 9jaBeacon`}
+  title={pageTitle}
   description={metaDescription}
   image={imageUrl}
   canonicalUrl={canonicalUrl}
@@ -180,7 +175,9 @@ const structuredData = [
     modifiedTime: modifiedIso,
     author: article.author_name,
     section: categoryLabel,
+    tags: topicKeywords ? topicKeywords.split(', ') : [],
   }}
+  keywords={topicKeywords}
   activeNav="home"
 >
   <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
@@ -227,14 +224,10 @@ const structuredData = [
           {categoryLabel}
         </a>
         {article.is_breaking ? (
-          <span class="text-[10px] font-black uppercase tracking-wide text-red-600 dark:text-red-400 px-2 py-0.5 rounded bg-red-500/10"
-            >Breaking</span
-          >
+          <span class="text-[10px] font-black uppercase tracking-wide text-red-600 dark:text-red-400 px-2 py-0.5 rounded bg-red-500/10">Breaking</span>
         ) : null}
         {article.is_top_story ? (
-          <span class="text-[10px] font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400 px-2 py-0.5 rounded bg-amber-500/10"
-            >Top Story</span
-          >
+          <span class="text-[10px] font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400 px-2 py-0.5 rounded bg-amber-500/10">Top Story</span>
         ) : null}
       </div>
 
@@ -254,9 +247,7 @@ const structuredData = [
         </p>
       )}
 
-      <div
-        class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-slate-500 dark:text-slate-400"
-      >
+      <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
         {article.author_name && (
           <span
             class="inline-flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200"
@@ -317,13 +308,8 @@ const structuredData = [
     )}
 
     {takeawayMatches.length >= 2 && (
-      <aside
-        class="mb-6 rounded-xl border border-emerald-500/20 bg-emerald-500/5 dark:bg-emerald-500/10 p-4"
-        aria-label="Key points"
-      >
-        <h2 class="text-[11px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-2">
-          Key points
-        </h2>
+      <aside class="mb-6 rounded-xl border border-emerald-500/20 bg-emerald-500/5 dark:bg-emerald-500/10 p-4" aria-label="Key points">
+        <h2 class="text-[11px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-2">Key points</h2>
         <ul class="space-y-1.5">
           {takeawayMatches.map((t) => (
             <li class="flex gap-2 text-sm text-slate-800 dark:text-slate-200 leading-snug">
@@ -397,12 +383,7 @@ const structuredData = [
         {sourceUrl && (
           <>
             {' · '}
-            <a
-              href={sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer nofollow"
-              class="text-emerald-700 dark:text-emerald-400 hover:underline"
-            >
+            <a href={sourceUrl} target="_blank" rel="noopener noreferrer nofollow" class="text-emerald-700 dark:text-emerald-400 hover:underline">
               Original report
             </a>
           </>
@@ -411,12 +392,7 @@ const structuredData = [
     )}
 
     <div class="my-8">
-      <ShareBar
-        title={article.title}
-        url={canonicalUrl}
-        summary={article.summary || ''}
-        imageUrl={imageUrl}
-      />
+      <ShareBar title={article.title} url={canonicalUrl} summary={article.summary || ''} imageUrl={imageUrl} />
     </div>
 
     {matchedTopics && matchedTopics.length > 0 && (
