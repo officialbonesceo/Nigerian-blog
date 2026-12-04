@@ -2,10 +2,12 @@
 /**
  * 9jaBeacon Daily Desk — original Nigerian explainers, short URLs, virtual authors
  * Images: safe hosts only. Max 1–4/day with category balance.
+ * Court/EFCC: allegation language + defence side (see editorial-prompt.mjs).
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { buildPrompt, passesEditorialGate, appendDefenceNote } from './editorial-prompt.mjs';
 
 const ROOT = process.cwd();
 const STATE_DIR = path.join(ROOT, 'desk', 'state');
@@ -215,29 +217,6 @@ function scoreCompetitiveness(item) {
   if (/\b(policy|budget|regulation|export|sme|pension|labour)\b/.test(t)) score -= 2;
   return score;
 }
-function buildPrompt(item, outlet) {
-  return `You write original Nigerian news explainers for 9jaBeacon readers (not a clone of ${outlet}).
-
-SOURCE FACTS ONLY (do not invent numbers or quotes):
-Outlet: ${outlet}
-Title: ${item.title}
-Excerpt: ${item.description}
-
-REQUIREMENTS:
-1. Category: one of naija-news | business | sports | world
-2. Write 420–650 words in YOUR structure. Use <p> and 1–2 <h2>.
-3. First paragraph: Who + What + When + Where.
-4. One original paragraph: what this means for ordinary Nigerians (rent, fuel, jobs, loans, votes).
-5. Prefer courts, elections, CBN/NBS data, policy when the excerpt allows.
-6. Attribute once: "According to ${outlet}". Never say AI, rewritten, verified wire, template.
-7. Title under 70 characters, keyword-first.
-8. summary: 140–160 characters — the key fact only, unique to this story, no blog promo.
-9. seo_keywords: 4–8 specific phrases from THIS story.
-10. 2–4 FAQ grounded only in the excerpt.
-
-Return ONLY JSON:
-{"category":"naija-news|business|sports|world","title":"headline under 70 chars","summary":"140-160 char unique fact summary","content":"<p>...</p>","faq":[{"question":"...","answer":"..."}],"seo_keywords":["specific1","specific2"]}`;
-}
 function parseModelJson(text) {
   let cleaned = String(text || '').trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
   try { const parsed = JSON.parse(cleaned); if (parsed?.title && parsed?.content && parsed?.category) return normalizeModelPayload(parsed); } catch { /* */ }
@@ -257,6 +236,7 @@ function normalizeModelPayload(parsed) {
     content: String(parsed.content),
     faq: normalizeFaq(parsed.faq),
     seo_keywords: Array.isArray(parsed.seo_keywords) ? parsed.seo_keywords.map((k) => String(k).trim()).filter(Boolean).slice(0, 10) : [],
+    has_defence_side: Boolean(parsed.has_defence_side),
   };
 }
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
@@ -329,6 +309,15 @@ async function main() {
     if (inserted >= remaining) break;
     try {
       const rewritten = await rewriteArticle(item, item.outlet);
+      const gate = passesEditorialGate(rewritten, item);
+      if (!gate.ok) {
+        console.warn('[daily-desk] editorial gate reject', gate.reason, item.title.slice(0, 50));
+        continue;
+      }
+      if (gate.needsDefenceAppend) {
+        rewritten.content = appendDefenceNote(rewritten.content, item);
+        rewritten.has_defence_side = true;
+      }
       const cat = resolveCategory(rewritten.category);
       if (filledCats.has(cat.slug) && filledCats.size < Math.min(ALLOWED_CATEGORIES.length, remaining) && inserted < remaining - 1) {
         console.log('[daily-desk] diversify skip', cat.slug, item.title.slice(0, 40));
