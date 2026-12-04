@@ -1,0 +1,23 @@
+name: Restore AI Engine
+on:
+  workflow_dispatch:
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Restore file
+        run: node scripts/restore-ai-engine.mjs
+      - name: Commit if changed
+        run: |
+          git config user.name "9jaBeacon Bot"
+          git config user.email "bot@9jabeacon.name.ng"
+          git add src/lib/ai-engine.ts
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "fix(ai): restore multi-provider ai-engine + court SYSTEM_PROMPT"
+          git push
