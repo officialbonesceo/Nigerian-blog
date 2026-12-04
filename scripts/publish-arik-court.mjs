@@ -59,7 +59,7 @@ const content = `
 `.trim();
 
 const imageUrl =
-  'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Justice_scale_and_gavel.jpg/1280px-Justice_scale_and_gavel.jpg';
+  'https://upload.wikimedia.org/wikipedia/commons/d/d3/National_Assembly_Complex%2C_Abuja.jpg';
 
 async function main() {
   if (!ACCOUNT || !DB_ID || !TOKEN) throw new Error('Missing D1 secrets');
@@ -88,7 +88,7 @@ async function main() {
       'https://businessday.ng/news/legal-business/article/efcc-investigator-tells-court-union-bank-issued-no-direct-loan-to-arik-air/',
       4,
       imageUrl,
-      'Court symbolism — Wikimedia Commons (illustrative)',
+      'National Assembly Complex, Abuja — Wikimedia Commons (illustrative, not a courtroom photo of the parties)',
       'Wikimedia Commons',
     ],
   );
