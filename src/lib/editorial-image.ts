@@ -7,6 +7,8 @@
  * NEVER republish photos scraped from Punch, Vanguard, channels, etc.
  */
 import { fetchVerifiedWikipediaImage } from './wikipedia-image';
+import { generateBrandedSvg } from './fallback-image';
+import { getContextualThematicImage } from './thematic-image';
 
 export interface EditorialSvgOptions {
   title: string;
@@ -85,121 +87,17 @@ export function isSafeFreeImageHost(url?: string | null): boolean {
     u.includes('upload.wikimedia.org') ||
     u.includes('commons.wikimedia.org') ||
     u.includes('wikipedia.org') ||
-    u.includes('cloudinary.com') // only if we uploaded our own assets there
+    u.includes('cloudinary.com')
   );
 }
 
-function escapeXml(unsafe: string): string {
-  const amp = String.fromCharCode(38) + 'amp;';
-  const lt = String.fromCharCode(38) + 'lt;';
-  const gt = String.fromCharCode(38) + 'gt;';
-  const quot = String.fromCharCode(38) + 'quot;';
-  const apos = String.fromCharCode(38) + 'apos;';
-  return (unsafe || '')
-    .replace(/&/g, amp)
-    .replace(/</g, lt)
-    .replace(/>/g, gt)
-    .replace(/"/g, quot)
-    .replace(/'/g, apos);
-}
-
-function wrapSvgText(text: string, maxCharsPerLine = 38, maxLines = 3): string[] {
-  const words = text.trim().split(/\s+/);
-  const lines: string[] = [];
-  let currentLine = '';
-  for (const word of words) {
-    if ((currentLine + ' ' + word).trim().length <= maxCharsPerLine) {
-      currentLine = (currentLine + ' ' + word).trim();
-    } else {
-      if (currentLine) lines.push(currentLine);
-      currentLine = word;
-      if (lines.length === maxLines - 1) break;
-    }
-  }
-  if (currentLine && lines.length < maxLines) lines.push(currentLine);
-  if (
-    words.length > 0 &&
-    lines.length === maxLines &&
-    words.join(' ').length > lines.join(' ').length
-  ) {
-    lines[maxLines - 1] = lines[maxLines - 1].replace(/\.*$/, '') + '...';
-  }
-  return lines.length > 0 ? lines : [text.slice(0, maxCharsPerLine)];
-}
-
 export function generateEditorialSvgString(options: EditorialSvgOptions): string {
-  const width = options.width || 1200;
-  const height = options.height || 675;
-  const rawTitle = (options.title || 'Breaking Verified Nigerian News Wire').trim();
-  const rawCat = (options.category || 'cat_naija_news').toLowerCase();
-  const sourceName = escapeXml(options.sourceName || '9jaBeacon Editorial Wire');
-  let themeName = 'NIGERIA & GOVERNANCE';
-  let primaryColor = '#10b981';
-  let bgStart = '#022c1e';
-  let bgMid = '#031f16';
-  let bgEnd = '#01120c';
-  if (rawCat.includes('money') || rawCat.includes('business')) {
-    themeName = 'MONEY, NAIRA & MARKETS';
-    primaryColor = '#34d399';
-  } else if (rawCat.includes('sports')) {
-    themeName = 'SPORTS & ATHLETICS WIRE';
-    primaryColor = '#84cc16';
-  } else if (rawCat.includes('world')) {
-    themeName = 'GLOBAL & WORLD AFFAIRS';
-    primaryColor = '#38bdf8';
-    bgStart = '#08253d';
-    bgMid = '#051829';
-    bgEnd = '#020b14';
-  }
-  const lines = wrapSvgText(rawTitle, 40, 3);
-  const escapedTheme = escapeXml(themeName);
-  const lineTexts = lines
-    .map(
-      (line, i) =>
-        '<text x="80" y="' +
-        String(280 + i * 60) +
-        '" font-family="system-ui,sans-serif" font-size="42" font-weight="800" fill="#f8fafc">' +
-        escapeXml(line) +
-        '</text>'
-    )
-    .join('\n');
-  return [
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' +
-      width +
-      ' ' +
-      height +
-      '" width="' +
-      width +
-      '" height="' +
-      height +
-      '">',
-    '<defs>',
-    '<linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">',
-    '<stop offset="0%" stop-color="' + bgStart + '" />',
-    '<stop offset="60%" stop-color="' + bgMid + '" />',
-    '<stop offset="100%" stop-color="' + bgEnd + '" />',
-    '</linearGradient>',
-    '</defs>',
-    '<rect width="' + width + '" height="' + height + '" fill="url(#bgGrad)" />',
-    '<rect x="36" y="36" width="' +
-      (width - 72) +
-      '" height="' +
-      (height - 72) +
-      '" rx="24" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.5" />',
-    '<text x="80" y="110" font-family="system-ui,sans-serif" font-size="28" font-weight="900" fill="#ffffff">9ja<tspan fill="' +
-      primaryColor +
-      '">Beacon</tspan></text>',
-    '<text x="80" y="200" font-family="system-ui,sans-serif" font-size="14" font-weight="800" fill="' +
-      primaryColor +
-      '" letter-spacing="1.5">' +
-      escapedTheme +
-      '</text>',
-    lineTexts,
-    '<text x="80" y="560" font-family="system-ui,sans-serif" font-size="14" fill="#cbd5e1">9jaBeacon News Wire - ' +
-      sourceName +
-      '</text>',
-    '</svg>',
-  ].join('\n');
+  return generateBrandedSvg({
+    title: options.title,
+    category: options.category || options.sourceName || 'NIGERIA NEWS',
+    width: options.width || 1200,
+    height: options.height || 675,
+  });
 }
 
 export function generateEditorialSvgDataUrl(options: EditorialSvgOptions): string {
@@ -245,6 +143,9 @@ function extractSearchQuery(title: string): string {
   }
   if (/\b(oil|refinery|petrol)\b/i.test(lower)) {
     return 'oil refinery energy industry';
+  }
+  if (/\b(court|judge|trial|suit|efcc)\b/i.test(lower)) {
+    return 'courtroom justice scales law africa';
   }
   return 'nigeria news africa city skyline';
 }
@@ -342,19 +243,8 @@ export async function resolveEditorialImage(options: {
         };
       }
     } catch {
-      // continue to SVG
+      // continue
     }
-    console.log('[Image] Person → SVG: ' + title.slice(0, 50));
-    return {
-      imageUrl: generateEditorialSvgDataUrl({
-        title: title,
-        category: category || 'cat_naija_news',
-        sourceName: sourceName || '9jaBeacon',
-      }),
-      imageCaption: title + ' — 9jaBeacon editorial card.',
-      imageCredit: '9jaBeacon Editorial Visual Desk',
-      imageLicense: 'Editorial (own graphic)',
-    };
   }
 
   const query =
@@ -366,6 +256,23 @@ export async function resolveEditorialImage(options: {
     return stock;
   }
 
+  // Curated thematic Unsplash plates (no API key needed)
+  try {
+    const themed = getContextualThematicImage(title, category || '', '');
+    if (themed?.imageUrl && isSafeFreeImageHost(themed.imageUrl)) {
+      console.log('[Image] Thematic plate: ' + themed.imageUrl.slice(0, 70));
+      return {
+        imageUrl: themed.imageUrl,
+        imageCaption: themed.caption || title + ' — thematic editorial plate.',
+        imageCredit: themed.credit || 'Unsplash / editorial archive',
+        imageLicense: 'Unsplash / Creative Commons (attribution)',
+      };
+    }
+  } catch (e: any) {
+    console.warn('[Image] thematic miss', e?.message || e);
+  }
+
+  console.log('[Image] SVG card: ' + title.slice(0, 50));
   return {
     imageUrl: generateEditorialSvgDataUrl({
       title: title,
