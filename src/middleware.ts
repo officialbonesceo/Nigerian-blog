@@ -7,10 +7,10 @@ import { defineMiddleware } from 'astro:middleware';
  */
 const MAINTENANCE_ON = (typeof process !== 'undefined' ? process.env.MAINTENANCE_MODE : undefined) !== '0';
 
-// Update this to your real WhatsApp channel / group invite when ready
+// Set PUBLIC_WHATSAPP_URL in Cloudflare Pages env to your real channel/group
 const WHATSAPP_URL =
   (typeof process !== 'undefined' && process.env.PUBLIC_WHATSAPP_URL) ||
-  'https://whatsapp.com/channel/0029VbB9jK91HspxGq0q0q0q'; // PLACEHOLDER — replace in Cloudflare env PUBLIC_WHATSAPP_URL
+  'https://whatsapp.com/channel/0029VbB9jK91HspxGq0q0q0q';
 
 const FACEBOOK_URL = 'https://facebook.com/9jabeacon';
 const BLUESKY_URL = 'https://bsky.app/profile/9jabeacon.bsky.social';
@@ -61,7 +61,6 @@ function maintenanceHtml(): string {
     }
     footer { margin-top: auto; padding: 24px; font-size: 12px; color: #64748b; }
   </style>
-  <!-- Adsterra / site ads: keep publisher scripts if you inject globally via Cloudflare or tag manager -->
 </head>
 <body>
   <div class="wrap">
@@ -81,7 +80,6 @@ function maintenanceHtml(): string {
       <a href="${BLUESKY_URL}" target="_blank" rel="noopener noreferrer">Bluesky</a>
     </div>
     <div class="ad" id="ad-slot">
-      <!-- Replace with your Adsterra 300x250 / 320x250 smartlink if needed -->
       <span>Sponsored space</span>
     </div>
   </div>
@@ -95,7 +93,6 @@ export const onRequest = defineMiddleware(async ({ request, url, redirect }, nex
   const pathname = url.pathname;
   const isLocal = host === 'localhost' || host === '127.0.0.1' || host.includes('.run.app');
 
-  // 1. Canonical host: apex / pages.dev → www
   if (!isLocal) {
     if (host === '9jabeacon.name.ng' || host.endsWith('.pages.dev')) {
       const cleanPath = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
@@ -103,7 +100,6 @@ export const onRequest = defineMiddleware(async ({ request, url, redirect }, nex
     }
   }
 
-  // Allow static assets + admin tooling even in maintenance
   const allow =
     pathname.startsWith('/_astro') ||
     pathname.startsWith('/favicon') ||
@@ -116,19 +112,16 @@ export const onRequest = defineMiddleware(async ({ request, url, redirect }, nex
     pathname.startsWith('/api/admin');
 
   if (MAINTENANCE_ON && !allow) {
-    // Block news HTML, feeds, sitemaps that surface articles
     return new Response(maintenanceHtml(), {
       status: 503,
       headers: {
-        'Content-Type': 'text/plain; charset=utf-8'.replace('text/plain', 'text/html'),
+        'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'no-store, max-age=0',
         'Retry-After': '86400',
         'X-Robots-Tag': 'noindex, nofollow',
       },
     });
   }
-
-  // --- Normal site rules (only when maintenance is off) ---
 
   if (pathname.length > 1 && pathname.endsWith('/') && !pathname.startsWith('/_astro') && !pathname.startsWith('/api/')) {
     const cleanPath = pathname.slice(0, -1);
