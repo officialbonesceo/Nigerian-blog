@@ -1,22 +1,22 @@
 name: Daily Desk (category-balanced)
 
-# Controlled engine — old mass content-delivery stays paused.
+# PAUSED 2026-12-10 — site in maintenance / pivot mode. No auto news.
+# Schedule commented out. Manual dispatch kept but job hard-stopped.
 on:
   workflow_dispatch:
     inputs:
       max_articles:
-        description: "Max articles this run (1–4; use 4 to fill categories)"
+        description: "PAUSED — engine offline"
         required: true
-        default: "2"
+        default: "1"
         type: choice
         options:
           - "1"
           - "2"
           - "3"
           - "4"
-  schedule:
-    # 08:00 WAT = 07:00 UTC — one run per day, default max 2
-    - cron: '0 7 * * *'
+  # schedule:
+  #   - cron: '0 7 * * *'
 
 concurrency:
   group: daily-desk-strict
@@ -29,6 +29,8 @@ jobs:
   publish:
     name: Category-balanced daily desk
     runs-on: ubuntu-latest
+    # Hard stop while site is offline
+    if: false
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -49,30 +51,3 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
         run: node scripts/daily-desk.mjs
-
-      - name: Social syndication (Bluesky + Tumblr, file-based)
-        env:
-          BLUESKY_IDENTIFIER: ${{ secrets.BLUESKY_IDENTIFIER }}
-          BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
-          BLUESKY_AUTO_POST_ENABLED: ${{ secrets.BLUESKY_AUTO_POST_ENABLED }}
-          TUMBLR_BLOG_IDENTIFIER: ${{ secrets.TUMBLR_BLOG_IDENTIFIER }}
-          TUMBLR_CONSUMER_KEY: ${{ secrets.TUMBLR_CONSUMER_KEY }}
-          TUMBLR_CONSUMER_SECRET: ${{ secrets.TUMBLR_CONSUMER_SECRET }}
-          TUMBLR_TOKEN: ${{ secrets.TUMBLR_TOKEN }}
-          TUMBLR_TOKEN_SECRET: ${{ secrets.TUMBLR_TOKEN_SECRET }}
-          TUMBLR_ACCESS_TOKEN: ${{ secrets.TUMBLR_ACCESS_TOKEN }}
-          TUMBLR_AUTO_POST_ENABLED: ${{ secrets.TUMBLR_AUTO_POST_ENABLED }}
-        run: node scripts/social-syndicate-file.mjs
-        continue-on-error: true
-
-      - name: Commit feed lock + social state (if changed)
-        run: |
-          git config user.name "9jaBeacon Desk"
-          git config user.email "desk@9jabeacon.name.ng"
-          git add desk/state public/news-sitemap.xml public/sitemap.xml public/rss.xml 2>/dev/null || true
-          if git diff --staged --quiet; then
-            echo "No feed/lock changes"
-          else
-            git commit -m "chore(desk): daily lock + feed + social state [skip ci]" || true
-            git push || true
-          fi
