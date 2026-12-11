@@ -1,17 +1,13 @@
 import { defineMiddleware } from 'astro:middleware';
 
 /**
- * MAINTENANCE / PIVOT MODE (2026-12)
- * News publishing paused. Public site shows maintenance + WhatsApp + ads only.
- * Set MAINTENANCE_MODE=0 in Cloudflare Pages env to restore the full site.
+ * MAINTENANCE / PIVOT MODE — HARD ON
+ * To restore full site later: set MAINTENANCE_ON = false and redeploy.
  */
-const MAINTENANCE_ON = (typeof process !== 'undefined' ? process.env.MAINTENANCE_MODE : undefined) !== '0';
+const MAINTENANCE_ON = true;
 
-// Set PUBLIC_WHATSAPP_URL in Cloudflare Pages env to your real channel/group
-const WHATSAPP_URL =
-  (typeof process !== 'undefined' && process.env.PUBLIC_WHATSAPP_URL) ||
-  'https://whatsapp.com/channel/0029VbB9jK91HspxGq0q0q0q';
-
+// Official channel (from live site / channel post)
+const WHATSAPP_URL = 'https://whatsapp.com/channel/0029Vb99qfRJZg451r58zq00';
 const FACEBOOK_URL = 'https://facebook.com/9jabeacon';
 const BLUESKY_URL = 'https://bsky.app/profile/9jabeacon.bsky.social';
 
@@ -47,14 +43,13 @@ function maintenanceHtml(): string {
       margin: 18px 6px 8px; padding: 14px 22px; border-radius: 14px; font-weight: 800; font-size: 15px;
       text-decoration: none; color: #022c22; background: #25D366;
     }
-    .cta:hover { filter: brightness(1.05); }
     .links a {
       display: inline-block; margin: 6px; padding: 8px 14px; border-radius: 10px;
       background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
       color: #e2e8f0; text-decoration: none; font-size: 13px; font-weight: 700;
     }
     .ad {
-      width: 100%; max-width: 336px; min-height: 280px; margin: 28px auto 12px;
+      width: 100%; max-width: 336px; min-height: 250px; margin: 28px auto 12px;
       border-radius: 16px; border: 1px solid rgba(52,211,153,0.2);
       background: rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center;
       color: #64748b; font-size: 12px;
@@ -67,21 +62,14 @@ function maintenanceHtml(): string {
     <div class="brand">9ja<span>Beacon</span></div>
     <div class="badge">Maintenance</div>
     <h1>We're offline for a short rebuild</h1>
-    <p>
-      The news desk is paused while we restructure the platform.
-      No articles are being published from this site right now.
-    </p>
-    <p>
-      For updates and community posts, use our WhatsApp channel only.
-    </p>
+    <p>The news desk is paused. No articles are being published on this site right now.</p>
+    <p>For updates, use our WhatsApp channel only.</p>
     <a class="cta" href="${WHATSAPP_URL}" rel="noopener noreferrer" target="_blank">Open WhatsApp channel</a>
     <div class="links">
       <a href="${FACEBOOK_URL}" target="_blank" rel="noopener noreferrer">Facebook</a>
       <a href="${BLUESKY_URL}" target="_blank" rel="noopener noreferrer">Bluesky</a>
     </div>
-    <div class="ad" id="ad-slot">
-      <span>Sponsored space</span>
-    </div>
+    <div class="ad" id="ad-slot"><span>Sponsored space</span></div>
   </div>
   <footer>© 9jaBeacon · Site under maintenance · Not a live newsroom</footer>
 </body>
@@ -93,6 +81,7 @@ export const onRequest = defineMiddleware(async ({ request, url, redirect }, nex
   const pathname = url.pathname;
   const isLocal = host === 'localhost' || host === '127.0.0.1' || host.includes('.run.app');
 
+  // Canonical host first
   if (!isLocal) {
     if (host === '9jabeacon.name.ng' || host.endsWith('.pages.dev')) {
       const cleanPath = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
@@ -111,6 +100,7 @@ export const onRequest = defineMiddleware(async ({ request, url, redirect }, nex
     pathname.startsWith('/bonesceo') ||
     pathname.startsWith('/api/admin');
 
+  // Block all public HTML / feeds / news while offline
   if (MAINTENANCE_ON && !allow) {
     return new Response(maintenanceHtml(), {
       status: 503,
@@ -119,50 +109,6 @@ export const onRequest = defineMiddleware(async ({ request, url, redirect }, nex
         'Cache-Control': 'no-store, max-age=0',
         'Retry-After': '86400',
         'X-Robots-Tag': 'noindex, nofollow',
-      },
-    });
-  }
-
-  if (pathname.length > 1 && pathname.endsWith('/') && !pathname.startsWith('/_astro') && !pathname.startsWith('/api/')) {
-    const cleanPath = pathname.slice(0, -1);
-    return redirect(`${cleanPath}${url.search}`, 301);
-  }
-
-  const pageQ = url.searchParams.get('page');
-  const isInternalRewrite = url.searchParams.get('fromPath') === '1';
-  if (pageQ && /^\d+$/.test(pageQ) && !isInternalRewrite) {
-    const p = Math.max(1, parseInt(pageQ, 10));
-    if (pathname === '/' || pathname === '') {
-      if (p <= 1) return redirect('/', 301);
-      return redirect(`/page/${p}`, 301);
-    }
-    const cat = pathname.match(/^\/category\/([a-z0-9-]+)$/i);
-    if (cat) {
-      if (p <= 1) return redirect(`/category/${cat[1]}`, 301);
-      return redirect(`/category/${cat[1]}/page/${p}`, 301);
-    }
-  }
-
-  if (pathname === '/category/money-hustle' || pathname === '/category/money' || pathname === '/category/hustle') {
-    return redirect(`/category/business${url.search}`, 301);
-  }
-
-  if (pathname === '/feed' || pathname === '/rss') {
-    return redirect(`/rss.xml`, 301);
-  }
-
-  if (
-    pathname === '/presenters' ||
-    pathname === '/videos' ||
-    pathname === '/video' ||
-    pathname.startsWith('/videos/') ||
-    pathname.startsWith('/video/')
-  ) {
-    return new Response('Gone', {
-      status: 410,
-      headers: {
-        'Content-Type': 'text/plain; charset=utf-8',
-        'Cache-Control': 'public, max-age=86400',
       },
     });
   }
