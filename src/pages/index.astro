@@ -1,157 +1,80 @@
 ---
-import Layout from '../layouts/Layout.astro';
-import TrendingBar from '../components/TrendingBar.astro';
-import TopStoryCard from '../components/TopStoryCard.astro';
-import HeroCarousel from '../components/HeroCarousel.astro';
-import ArticleCard from '../components/ArticleCard.astro';
-import MostReadSection from '../components/MostReadSection.astro';
-import FAQSection from '../components/FAQSection.astro';
-import AdSlot from '../components/AdSlot.astro';
-import CurrencyMiniStrip from '../components/CurrencyMiniStrip.astro';
-import { getD1, getArticles } from '../lib/runtime-db';
-import type { Article } from '../lib/types';
-
+/**
+ * MAINTENANCE MODE — no news feed.
+ * Real WhatsApp: https://whatsapp.com/channel/0029Vb99qfRJZg451r58zq00
+ */
 export const prerender = false;
 
-let latestArticles: Article[] = [];
-let d1Available = true;
-
-const pathPage = Astro.params.page ? parseInt(String(Astro.params.page), 10) : NaN;
-const queryPage = parseInt(Astro.url.searchParams.get('page') || '1', 10);
-const page = Math.max(1, Number.isFinite(pathPage) ? pathPage : (Number.isFinite(queryPage) ? queryPage : 1));
-const pageSize = 10;
-const offset = (page - 1) * pageSize;
-
-try {
-  const d1 = getD1(Astro.locals);
-  latestArticles = await getArticles(d1, { limit: pageSize + 1, offset });
-} catch (e) {
-  d1Available = false;
-  console.error('[index.astro] Error loading articles:', e);
-}
-
-const hasNextPage = latestArticles.length > pageSize;
-const currentFeed = latestArticles.slice(0, pageSize);
-const heroSlides = page === 1 ? currentFeed.slice(0, 6) : [];
-const effectiveTopStory = page === 1 && currentFeed[0] ? currentFeed[0] : null;
-const breakingNews = page === 1 ? currentFeed.filter((a) => Number(a.is_breaking) === 1).slice(0, 1) : [];
-const mostRead = page === 1 ? currentFeed.slice(0, 5) : [];
-
-const siteBase = 'https://www.9jabeacon.name.ng';
-const pageHref = (n: number) => (n <= 1 ? `${siteBase}/` : `${siteBase}/page/${n}`);
-const prevUrl = page > 1 ? pageHref(page - 1) : undefined;
-const nextUrl = hasNextPage ? pageHref(page + 1) : undefined;
-
-const useCarousel = page === 1 && heroSlides.length > 0;
-
-const title =
-  page > 1
-    ? `Latest Nigerian news — more stories | 9jaBeacon`
-    : '9jaBeacon - Your Trusted Light on Nigerian News';
-const description =
-  page > 1
-    ? 'More Nigerian news: politics, business, sports and world stories from 9jaBeacon.'
-    : "Nigeria's digital newsroom. Fast, verified Nigerian news.";
+const WA = 'https://whatsapp.com/channel/0029Vb99qfRJZg451r58zq00';
+const FB = 'https://facebook.com/9jabeacon';
+const BS = 'https://bsky.app/profile/9jabeacon.bsky.social';
 ---
 
-<Layout
-  title={title}
-  description={description}
-  prevUrl={prevUrl}
-  nextUrl={nextUrl}
-  activeNav="home"
->
-  {page === 1 && breakingNews[0] && (
-    <div class="mb-3 p-2.5 rounded-xl bg-red-950/40 border border-red-500/30 flex items-center gap-2">
-      <span class="px-2 py-0.5 rounded bg-red-600 text-white text-[9px] font-black uppercase tracking-wider shrink-0 animate-pulse">
-        BREAKING
-      </span>
-      <a href={`/news/${breakingNews[0].slug}`} class="text-xs font-semibold text-red-200 truncate hover:text-white transition-colors">
-        {breakingNews[0].title}
-      </a>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>9jaBeacon — Temporarily offline</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="description" content="9jaBeacon is under maintenance. Join our WhatsApp channel for updates." />
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; font-family: system-ui, Segoe UI, Roboto, sans-serif;
+      background: linear-gradient(160deg, #05080a 0%, #0b1f18 50%, #022c22 100%);
+      color: #e2e8f0; display: flex; flex-direction: column; align-items: center;
+    }
+    .wrap { width: 100%; max-width: 560px; padding: 48px 20px 32px; text-align: center; }
+    .brand { font-size: 28px; font-weight: 900; letter-spacing: -0.5px; }
+    .brand span { color: #34d399; }
+    .badge {
+      display: inline-block; margin: 18px 0 12px; padding: 6px 12px; border-radius: 999px;
+      background: rgba(16,185,129,0.15); border: 1px solid rgba(52,211,153,0.35);
+      color: #6ee7b7; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+    }
+    h1 { font-size: 22px; margin: 8px 0 12px; color: #fff; }
+    p { font-size: 15px; line-height: 1.55; color: #94a3b8; margin: 0 0 12px; }
+    .cta {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      margin: 18px 6px 8px; padding: 14px 22px; border-radius: 14px; font-weight: 800; font-size: 15px;
+      text-decoration: none; color: #022c22; background: #25D366;
+    }
+    .links a {
+      display: inline-block; margin: 6px; padding: 8px 14px; border-radius: 10px;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+      color: #e2e8f0; text-decoration: none; font-size: 13px; font-weight: 700;
+    }
+    .ad {
+      width: 100%; max-width: 336px; min-height: 250px; margin: 28px auto 12px;
+      border-radius: 16px; border: 1px solid rgba(52,211,153,0.2);
+      background: rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center;
+      color: #64748b; font-size: 12px;
+    }
+    footer { margin-top: auto; padding: 24px; font-size: 12px; color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">9ja<span>Beacon</span></div>
+    <div class="badge">Maintenance</div>
+    <h1>We're offline for a short rebuild</h1>
+    <p>
+      The news desk is paused. No articles are being published on this site right now.
+    </p>
+    <p>
+      For updates, use our WhatsApp channel only.
+    </p>
+    <a class="cta" href={WA} rel="noopener noreferrer" target="_blank">Open WhatsApp channel</a>
+    <div class="links">
+      <a href={FB} target="_blank" rel="noopener noreferrer">Facebook</a>
+      <a href={BS} target="_blank" rel="noopener noreferrer">Bluesky</a>
     </div>
-  )}
-
-  {page === 1 && <TrendingBar />}
-
-  <div class="my-3 p-3 sm:p-3.5 rounded-xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white border border-slate-700/80 flex flex-col sm:flex-row items-center justify-between gap-2.5 shadow-sm">
-    <div class="flex items-center gap-2.5">
-      <div class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-        </svg>
-      </div>
-      <div>
-        <span class="text-xs font-bold text-white block">Follow 9jaBeacon Official Community</span>
-        <span class="text-[10px] text-slate-300 block sm:inline">Join for verified wire alerts.</span>
-      </div>
-    </div>
-    <div class="flex items-center gap-2 shrink-0">
-      <a href="https://facebook.com/9jabeacon" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-[#1877F2] text-white text-[11px] font-bold">Facebook</a>
-      <a href="https://bsky.app/profile/9jabeacon.bsky.social" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-[#0085FF] text-white text-[11px] font-bold">Bluesky</a>
-      <a href="https://youtube.com/@9jabeacon" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-[#FF0000] text-white text-[11px] font-bold">YouTube</a>
+    <div class="ad" id="ad-slot">
+      <span>Sponsored space</span>
     </div>
   </div>
-
-  {page === 1 && useCarousel && (
-    <HeroCarousel slides={heroSlides} />
-  )}
-  {page === 1 && !useCarousel && effectiveTopStory && (
-    <div class="mt-2 mb-6">
-      <TopStoryCard article={effectiveTopStory} />
-    </div>
-  )}
-
-  {currentFeed.length > 0 ? (
-    <section class="mt-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <span>{page === 1 ? 'Latest News' : 'More stories'}</span>
-        </h2>
-        <span class="text-xs text-slate-500 dark:text-slate-400 font-mono">
-          {page > 1 ? `Archive` : `${currentFeed.length} stories`}
-        </span>
-      </div>
-      <div class="space-y-2.5">
-        {currentFeed.map((article, idx) => (
-          <>
-            <ArticleCard article={article} />
-            {((currentFeed.length <= 3 && idx === 1) || (currentFeed.length > 3 && idx === 2)) && (
-              <AdSlot format="feed" index={1} />
-            )}
-            {currentFeed.length > 4 && idx === 4 && (
-              <AdSlot format="in-article" index={2} />
-            )}
-          </>
-        ))}
-      </div>
-
-      <div class="pt-4 pb-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-        {page > 1 ? (
-          <a href={page === 2 ? '/' : `/page/${page - 1}`} class="px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300">&larr; Previous</a>
-        ) : (
-          <span class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800/60 text-xs font-bold text-slate-400 cursor-not-allowed">&larr; Previous</span>
-        )}
-        <span class="w-8 h-8 rounded-lg bg-emerald-600 text-white text-xs font-bold font-mono flex items-center justify-center">{page}</span>
-        {hasNextPage ? (
-          <a href={`/page/${page + 1}`} class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Next &rarr;</a>
-        ) : (
-          <span class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800/60 text-xs font-bold text-slate-400 cursor-not-allowed">Next &rarr;</span>
-        )}
-      </div>
-    </section>
-  ) : (
-    <div class="mt-4 mb-6 p-8 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-center space-y-3">
-      <h2 class="text-lg font-bold text-slate-900 dark:text-white">{d1Available ? 'End of Stories' : 'News temporarily offline'}</h2>
-      <p class="text-sm text-slate-500">{d1Available ? 'No more articles on this page.' : 'Database unbound for maintenance.'}</p>
-      <a href="/" class="inline-block px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Return to Front Page</a>
-    </div>
-  )}
-
-  {mostRead.length > 0 && <MostReadSection articles={mostRead} />}
-
-  {page === 1 && <CurrencyMiniStrip />}
-
-  <FAQSection />
-</Layout>
+  <footer>© 9jaBeacon · Site under maintenance · Not a live newsroom</footer>
+</body>
+</html>
