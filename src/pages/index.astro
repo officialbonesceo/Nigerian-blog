@@ -1,80 +1,113 @@
 ---
-/**
- * MAINTENANCE MODE — no news feed.
- * Real WhatsApp: https://whatsapp.com/channel/0029Vb99qfRJZg451r58zq00
- */
+/** Nigerian shoes sales storefront — no news. */
 export const prerender = false;
 
 const WA = 'https://whatsapp.com/channel/0029Vb99qfRJZg451r58zq00';
-const FB = 'https://facebook.com/9jabeacon';
-const BS = 'https://bsky.app/profile/9jabeacon.bsky.social';
----
+const WHATSAPP_ORDER = 'https://wa.me/2348000000000'; // replace with sales number if different
 
+const products = [
+  { name: 'Classic Leather Oxford', price: '₦28,500', tag: 'Men', blurb: 'Office-ready. Soft sole. Ships nationwide.' },
+  { name: 'Lagos Runner Pro', price: '₦19,900', tag: 'Unisex', blurb: 'Light mesh. All-day hustle comfort.' },
+  { name: 'Ankara Slide Set', price: '₦12,500', tag: 'Women', blurb: 'Bold print. Easy weekend wear.' },
+  { name: 'Kids School Trainer', price: '₦9,800', tag: 'Kids', blurb: 'Durable. Easy clean. Parent favourite.' },
+  { name: 'Suede Chelsea Boot', price: '₦34,000', tag: 'Men', blurb: 'Evening fit. Weather-ready sole.' },
+  { name: 'City Sandal Flat', price: '₦11,200', tag: 'Women', blurb: 'Breathable. Market-to-mall ready.' },
+];
+---
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>9jaBeacon — Temporarily offline</title>
-  <meta name="robots" content="noindex, nofollow" />
-  <meta name="description" content="9jaBeacon is under maintenance. Join our WhatsApp channel for updates." />
+  <title>9jaSteps — Quality Shoes for Nigerians</title>
+  <meta name="description" content="Shop quality shoes in Nigeria. Men, women, kids. Nationwide delivery. Order on WhatsApp." />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#0f172a" />
   <style>
-    :root { color-scheme: dark; }
+    :root { color-scheme: dark; --bg:#0b1220; --card:#111827; --line:#1f2937; --text:#e5e7eb; --muted:#94a3b8; --accent:#f59e0b; --green:#10b981; }
     * { box-sizing: border-box; }
-    body {
-      margin: 0; min-height: 100vh; font-family: system-ui, Segoe UI, Roboto, sans-serif;
-      background: linear-gradient(160deg, #05080a 0%, #0b1f18 50%, #022c22 100%);
-      color: #e2e8f0; display: flex; flex-direction: column; align-items: center;
-    }
-    .wrap { width: 100%; max-width: 560px; padding: 48px 20px 32px; text-align: center; }
-    .brand { font-size: 28px; font-weight: 900; letter-spacing: -0.5px; }
-    .brand span { color: #34d399; }
-    .badge {
-      display: inline-block; margin: 18px 0 12px; padding: 6px 12px; border-radius: 999px;
-      background: rgba(16,185,129,0.15); border: 1px solid rgba(52,211,153,0.35);
-      color: #6ee7b7; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
-    }
-    h1 { font-size: 22px; margin: 8px 0 12px; color: #fff; }
-    p { font-size: 15px; line-height: 1.55; color: #94a3b8; margin: 0 0 12px; }
-    .cta {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      margin: 18px 6px 8px; padding: 14px 22px; border-radius: 14px; font-weight: 800; font-size: 15px;
-      text-decoration: none; color: #022c22; background: #25D366;
-    }
-    .links a {
-      display: inline-block; margin: 6px; padding: 8px 14px; border-radius: 10px;
-      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
-      color: #e2e8f0; text-decoration: none; font-size: 13px; font-weight: 700;
-    }
-    .ad {
-      width: 100%; max-width: 336px; min-height: 250px; margin: 28px auto 12px;
-      border-radius: 16px; border: 1px solid rgba(52,211,153,0.2);
-      background: rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center;
-      color: #64748b; font-size: 12px;
-    }
-    footer { margin-top: auto; padding: 24px; font-size: 12px; color: #64748b; }
+    body { margin:0; font-family: system-ui, Segoe UI, Roboto, sans-serif; background: radial-gradient(1200px 600px at 10% -10%, #1e293b 0%, var(--bg) 55%); color: var(--text); }
+    a { color: inherit; }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px 64px; }
+    header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom: 28px; }
+    .brand { font-size: 26px; font-weight: 900; letter-spacing: -0.5px; }
+    .brand span { color: var(--accent); }
+    .badge { font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #fde68a; background: rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.35); padding: 6px 10px; border-radius: 999px; }
+    .hero { display:grid; gap: 18px; grid-template-columns: 1.2fr .8fr; margin-bottom: 28px; }
+    @media (max-width: 800px){ .hero { grid-template-columns: 1fr; } }
+    .panel { background: rgba(17,24,39,.9); border:1px solid var(--line); border-radius: 20px; padding: 22px; }
+    h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; margin: 8px 0 12px; }
+    p { color: var(--muted); line-height: 1.55; }
+    .cta-row { display:flex; flex-wrap:wrap; gap:10px; margin-top: 16px; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding: 12px 16px; border-radius: 12px; font-weight: 800; text-decoration:none; }
+    .btn-primary { background: #25D366; color: #052e16; }
+    .btn-secondary { background: #1f2937; border:1px solid #334155; color: #f8fafc; }
+    .stats { display:grid; gap:10px; }
+    .stat { background:#0f172a; border:1px solid var(--line); border-radius: 14px; padding: 14px; }
+    .stat b { display:block; font-size: 18px; color:#fff; }
+    .stat span { color: var(--muted); font-size: 13px; }
+    h2 { font-size: 20px; margin: 0 0 14px; }
+    .grid { display:grid; gap:14px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+    .card { background: var(--card); border:1px solid var(--line); border-radius: 18px; overflow:hidden; display:flex; flex-direction:column; }
+    .shoe { height: 150px; background: linear-gradient(135deg, #1f2937, #0f172a 55%, #334155); display:flex; align-items:center; justify-content:center; font-size: 48px; }
+    .body { padding: 14px; display:flex; flex-direction:column; gap:8px; flex:1; }
+    .tag { font-size: 11px; font-weight: 800; color: #93c5fd; text-transform: uppercase; letter-spacing: .8px; }
+    .price { color: var(--accent); font-weight: 900; font-size: 18px; }
+    .order { margin-top: auto; text-align:center; background: var(--green); color:#022c22; border-radius: 10px; padding: 10px; font-weight: 800; text-decoration:none; }
+    .note { margin-top: 28px; color: var(--muted); font-size: 13px; text-align:center; }
+    footer { margin-top: 36px; text-align:center; color:#64748b; font-size: 12px; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="brand">9ja<span>Beacon</span></div>
-    <div class="badge">Maintenance</div>
-    <h1>We're offline for a short rebuild</h1>
-    <p>
-      The news desk is paused. No articles are being published on this site right now.
+    <header>
+      <div class="brand">9ja<span>Steps</span></div>
+      <div class="badge">Shoes for Nigeria</div>
+    </header>
+
+    <section class="hero">
+      <div class="panel">
+        <div class="badge">New storefront</div>
+        <h1>Quality shoes. Fair prices. Delivery across Nigeria.</h1>
+        <p>
+          We pivoted from news to what people actually wear every day.
+          Browse styles below and order straight on WhatsApp — no app install, no long checkout.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href={WA} target="_blank" rel="noopener noreferrer">Join WhatsApp channel</a>
+          <a class="btn btn-secondary" href="#shop">Shop shoes</a>
+        </div>
+      </div>
+      <div class="panel stats">
+        <div class="stat"><b>Men · Women · Kids</b><span>Everyday, office & weekend fits</span></div>
+        <div class="stat"><b>Nationwide delivery</b><span>Lagos, Abuja, PH & more</span></div>
+        <div class="stat"><b>Order on WhatsApp</b><span>Fast reply. Pay on delivery options where available</span></div>
+      </div>
+    </section>
+
+    <section id="shop">
+      <h2>Featured shoes</h2>
+      <div class="grid">
+        {products.map((p) => (
+          <article class="card">
+            <div class="shoe" aria-hidden="true">👟</div>
+            <div class="body">
+              <div class="tag">{p.tag}</div>
+              <strong>{p.name}</strong>
+              <div class="price">{p.price}</div>
+              <p style="margin:0;font-size:13px">{p.blurb}</p>
+              <a class="order" href={`${WA}`} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <p class="note">
+      This site no longer publishes news. Old news pages are being removed.
+      Official updates: WhatsApp channel only.
     </p>
-    <p>
-      For updates, use our WhatsApp channel only.
-    </p>
-    <a class="cta" href={WA} rel="noopener noreferrer" target="_blank">Open WhatsApp channel</a>
-    <div class="links">
-      <a href={FB} target="_blank" rel="noopener noreferrer">Facebook</a>
-      <a href={BS} target="_blank" rel="noopener noreferrer">Bluesky</a>
-    </div>
-    <div class="ad" id="ad-slot">
-      <span>Sponsored space</span>
-    </div>
+    <footer>© 9jaSteps · Shoes for Nigerians · Formerly 9jaBeacon news desk</footer>
   </div>
-  <footer>© 9jaBeacon · Site under maintenance · Not a live newsroom</footer>
 </body>
 </html>

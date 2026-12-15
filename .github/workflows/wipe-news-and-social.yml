@@ -1,0 +1,48 @@
+name: Wipe News DB + Social Posts
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type WIPE to run'
+        required: true
+        default: ''
+
+jobs:
+  wipe:
+    if: ${{ github.event.inputs.confirm == 'WIPE' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Wipe D1 news articles
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/wipe-news-db.mjs
+
+      - name: Delete Bluesky + Tumblr posts
+        env:
+          BLUESKY_IDENTIFIER: ${{ secrets.BLUESKY_IDENTIFIER }}
+          BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
+          TUMBLR_BLOG_IDENTIFIER: ${{ secrets.TUMBLR_BLOG_IDENTIFIER }}
+          TUMBLR_ACCESS_TOKEN: ${{ secrets.TUMBLR_ACCESS_TOKEN }}
+          TUMBLR_TOKEN: ${{ secrets.TUMBLR_TOKEN }}
+        run: node scripts/wipe-social-posts.mjs
+        continue-on-error: true
+
+      - name: Clear local social history file
+        run: |
+          mkdir -p desk/state
+          : > desk/state/social-history.jsonl
+          git config user.name "9jaSteps Bot"
+          git config user.email "bot@9jabeacon.name.ng"
+          git add desk/state/social-history.jsonl || true
+          git commit -m "chore: clear social-history after wipe [skip ci]" || true
+          git push || true

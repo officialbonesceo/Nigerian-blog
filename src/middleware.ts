@@ -1,79 +1,19 @@
 import { defineMiddleware } from 'astro:middleware';
 
 /**
- * MAINTENANCE / PIVOT MODE — HARD ON
- * To restore full site later: set MAINTENANCE_ON = false and redeploy.
+ * Shoes storefront mode.
+ * - Homepage = shoes shop
+ * - Old news URLs → soft redirect to home (no article UI)
  */
-const MAINTENANCE_ON = true;
+const WA = 'https://whatsapp.com/channel/0029Vb99qfRJZg451r58zq00';
 
-// Official channel (from live site / channel post)
-const WHATSAPP_URL = 'https://whatsapp.com/channel/0029Vb99qfRJZg451r58zq00';
-const FACEBOOK_URL = 'https://facebook.com/9jabeacon';
-const BLUESKY_URL = 'https://bsky.app/profile/9jabeacon.bsky.social';
-
-function maintenanceHtml(): string {
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>9jaBeacon — Temporarily offline</title>
-  <meta name="robots" content="noindex, nofollow" />
-  <meta name="description" content="9jaBeacon is under maintenance. Join our WhatsApp channel for updates." />
-  <style>
-    :root { color-scheme: dark; }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; min-height: 100vh; font-family: system-ui, Segoe UI, Roboto, sans-serif;
-      background: linear-gradient(160deg, #05080a 0%, #0b1f18 50%, #022c22 100%);
-      color: #e2e8f0; display: flex; flex-direction: column; align-items: center;
-    }
-    .wrap { width: 100%; max-width: 560px; padding: 48px 20px 32px; text-align: center; }
-    .brand { font-size: 28px; font-weight: 900; letter-spacing: -0.5px; }
-    .brand span { color: #34d399; }
-    .badge {
-      display: inline-block; margin: 18px 0 12px; padding: 6px 12px; border-radius: 999px;
-      background: rgba(16,185,129,0.15); border: 1px solid rgba(52,211,153,0.35);
-      color: #6ee7b7; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
-    }
-    h1 { font-size: 22px; margin: 8px 0 12px; color: #fff; }
-    p { font-size: 15px; line-height: 1.55; color: #94a3b8; margin: 0 0 12px; }
-    .cta {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      margin: 18px 6px 8px; padding: 14px 22px; border-radius: 14px; font-weight: 800; font-size: 15px;
-      text-decoration: none; color: #022c22; background: #25D366;
-    }
-    .links a {
-      display: inline-block; margin: 6px; padding: 8px 14px; border-radius: 10px;
-      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
-      color: #e2e8f0; text-decoration: none; font-size: 13px; font-weight: 700;
-    }
-    .ad {
-      width: 100%; max-width: 336px; min-height: 250px; margin: 28px auto 12px;
-      border-radius: 16px; border: 1px solid rgba(52,211,153,0.2);
-      background: rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center;
-      color: #64748b; font-size: 12px;
-    }
-    footer { margin-top: auto; padding: 24px; font-size: 12px; color: #64748b; }
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <div class="brand">9ja<span>Beacon</span></div>
-    <div class="badge">Maintenance</div>
-    <h1>We're offline for a short rebuild</h1>
-    <p>The news desk is paused. No articles are being published on this site right now.</p>
-    <p>For updates, use our WhatsApp channel only.</p>
-    <a class="cta" href="${WHATSAPP_URL}" rel="noopener noreferrer" target="_blank">Open WhatsApp channel</a>
-    <div class="links">
-      <a href="${FACEBOOK_URL}" target="_blank" rel="noopener noreferrer">Facebook</a>
-      <a href="${BLUESKY_URL}" target="_blank" rel="noopener noreferrer">Bluesky</a>
-    </div>
-    <div class="ad" id="ad-slot"><span>Sponsored space</span></div>
-  </div>
-  <footer>© 9jaBeacon · Site under maintenance · Not a live newsroom</footer>
-</body>
-</html>`;
+function goneNewsHtml(): string {
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Moved — 9jaSteps Shoes</title>
+<meta http-equiv="refresh" content="0;url=/"/>
+<meta name="robots" content="noindex"/>
+<style>body{font-family:system-ui;background:#0b1220;color:#e5e7eb;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center;padding:24px}a{color:#25D366;font-weight:800}</style></head>
+<body><div><h1>This page is gone</h1><p>We no longer publish news. Shop shoes on the new storefront.</p>
+<p><a href="/">Go to 9jaSteps</a> · <a href="${WA}">WhatsApp</a></p></div></body></html>`;
 }
 
 export const onRequest = defineMiddleware(async ({ request, url, redirect }, next) => {
@@ -81,7 +21,6 @@ export const onRequest = defineMiddleware(async ({ request, url, redirect }, nex
   const pathname = url.pathname;
   const isLocal = host === 'localhost' || host === '127.0.0.1' || host.includes('.run.app');
 
-  // Canonical host first
   if (!isLocal) {
     if (host === '9jabeacon.name.ng' || host.endsWith('.pages.dev')) {
       const cleanPath = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
@@ -89,25 +28,27 @@ export const onRequest = defineMiddleware(async ({ request, url, redirect }, nex
     }
   }
 
-  const allow =
-    pathname.startsWith('/_astro') ||
-    pathname.startsWith('/favicon') ||
-    pathname.endsWith('.svg') ||
-    pathname.endsWith('.png') ||
-    pathname.endsWith('.jpg') ||
-    pathname.endsWith('.webp') ||
-    pathname.endsWith('.ico') ||
-    pathname.startsWith('/bonesceo') ||
-    pathname.startsWith('/api/admin');
+  // Block old news surfaces
+  const isNewsSurface =
+    pathname.startsWith('/news') ||
+    pathname.startsWith('/category') ||
+    pathname.startsWith('/page/') ||
+    pathname.startsWith('/topic') ||
+    pathname.startsWith('/topics') ||
+    pathname.startsWith('/search') ||
+    pathname.startsWith('/presenters') ||
+    pathname.startsWith('/videos') ||
+    pathname === '/rss.xml' ||
+    pathname === '/news-sitemap.xml' ||
+    pathname === '/scooper-feed.xml' ||
+    pathname === '/market-rates';
 
-  // Block all public HTML / feeds / news while offline
-  if (MAINTENANCE_ON && !allow) {
-    return new Response(maintenanceHtml(), {
-      status: 503,
+  if (isNewsSurface) {
+    return new Response(goneNewsHtml(), {
+      status: 410,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': 'no-store, max-age=0',
-        'Retry-After': '86400',
+        'Cache-Control': 'no-store',
         'X-Robots-Tag': 'noindex, nofollow',
       },
     });
